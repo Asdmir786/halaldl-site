@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+origin="${FETCH_STATUS_ORIGIN:-https://halaldl.vercel.app}"
+origin="${origin%/}"
+url="${origin}/api/fetch/status"
+body=$(curl -fsS --max-time 20 "$url")
+reason=$(printf '%s' "$body" | sed -n 's/.*"reason"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+
+if [ "$reason" != "ok" ]; then
+  printf 'fetch_watch_failed reason=%s\n' "$reason" >&2
+  exit 1
+fi
+

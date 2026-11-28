@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -139,6 +140,34 @@ func TestAPIAuthenticationAndRedirection(t *testing.T) {
 		if _, e = newAPI(origin, "secret", "", newID()); e == nil {
 			t.Fatal(origin)
 		}
+	}
+	if _, e = newAPI("http://127.0.0.1:3010", "secret", "", newID()); e != nil {
+		t.Fatal(e)
+	}
+}
+
+func TestAPIErrorReadsJSONCode(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(503)
+		_, _ = io.WriteString(w, `{"error":"database_unreachable","message":"Download records are unavailable. Please try again shortly."}`)
+	}))
+	defer server.Close()
+	api, e := newAPI(server.URL, "worker-test", "", newID())
+	if e != nil {
+		t.Fatal(e)
+	}
+	api.Client.Transport = server.Client().Transport
+	err := api.Call(context.Background(), "POST", "", map[string]any{"accepting": true}, nil)
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) {
+		t.Fatalf("want APIError, got %v", err)
+	}
+	if apiErr.Status != 503 || apiErr.Code != "database_unreachable" {
+		t.Fatalf("%+v", apiErr)
+	}
+	if !strings.Contains(apiErr.Error(), "database_unreachable") {
+		t.Fatal(apiErr.Error())
 	}
 }
 func TestCapacityReservation(t *testing.T) {

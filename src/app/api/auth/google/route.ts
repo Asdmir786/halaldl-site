@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { OAUTH_COOKIE, setSignedCookie } from "@/lib/fetch/http";
+import { OAUTH_COOKIE, publicOrigin, setSignedCookie } from "@/lib/fetch/http";
 
 export async function GET(request: Request) {
   const clientId = process.env.AUTH_GOOGLE_ID?.trim();
   if (!clientId) return NextResponse.json({ error: "auth", message: "Google sign-in is not configured." }, { status: 503 });
   const state = randomUUID();
-  const origin = new URL(request.url).origin;
+  const origin = publicOrigin(request);
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: `${origin}/api/auth/google/callback`,

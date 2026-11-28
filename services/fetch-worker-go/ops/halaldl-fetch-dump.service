@@ -1,0 +1,14 @@
+[Unit]
+Description=HalalDL fetch Postgres dump and restore drill
+After=halaldl-fetch-postgres.service
+Requires=halaldl-fetch-postgres.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/halaldl-fetch-postgres.env
+Environment=HALALDL_FETCH_RESTORE_DRILL=1
+ExecStart=/opt/halaldl-fetch/halaldl-fetch-dump
+UMask=0077
+PrivateTmp=yes
+ProtectHome=yes
+NoNewPrivileges=yes

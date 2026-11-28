@@ -1,0 +1,11 @@
+[Unit]
+Description=HalalDL fetch public-status watch
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=halaldl-fetch
+Group=halaldl-fetch
+EnvironmentFile=-/etc/halaldl-fetch.env
+ExecStart=/opt/halaldl-fetch/halaldl-fetch-watch

@@ -36,8 +36,23 @@ const securityHeaders = [
   },
 ] as const;
 
+function fetchApiRewrites() {
+  const origin = process.env.FETCH_API_ORIGIN?.trim().replace(/\/$/, "");
+  if (!origin) return [];
+  return [
+    { source: "/api/fetch/:path*", destination: `${origin}/api/fetch/:path*` },
+    { source: "/api/worker/:path*", destination: `${origin}/api/worker/:path*` },
+    { source: "/api/worker", destination: `${origin}/api/worker` },
+    { source: "/api/auth/:path*", destination: `${origin}/api/auth/:path*` },
+    { source: "/api/account", destination: `${origin}/api/account` },
+  ];
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async rewrites() {
+    return { beforeFiles: fetchApiRewrites() };
+  },
   allowedDevOrigins: ["3000-iwu4puvpeprf5t5da58px-d8369794.us2.manus.computer"],
   images: {
     formats: ["image/avif", "image/webp"],

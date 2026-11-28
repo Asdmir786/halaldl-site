@@ -1,0 +1,15 @@
+[Unit]
+Description=HalalDL fetch API Traefik relay
+Requires=halaldl-fetch-api-relay.socket
+After=halaldl-fetch-api-relay.socket halaldl-fetch-api.service
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd 127.0.0.1:3010
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+CapabilityBoundingSet=
+MemoryMax=32M
+TasksMax=16

@@ -1,0 +1,41 @@
+[Unit]
+Description=HalalDL fetch API (loopback Next)
+After=network-online.target halaldl-fetch-postgres.service
+Wants=halaldl-fetch-postgres.service
+
+[Service]
+Type=simple
+User=halaldl-fetch-api
+Group=halaldl-fetch-api
+WorkingDirectory=/opt/halaldl-fetch-api
+EnvironmentFile=/etc/halaldl-fetch-api.env
+Environment=NODE_ENV=production
+Environment=PORT=3010
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/opt/halaldl-fetch-api/node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3010
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+UMask=0077
+CPUQuota=200%
+MemoryHigh=768M
+MemoryMax=1024M
+MemorySwapMax=0
+TasksMax=256
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+LockPersonality=yes
+ReadWritePaths=/opt/halaldl-fetch-api
+LimitNOFILE=4096
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

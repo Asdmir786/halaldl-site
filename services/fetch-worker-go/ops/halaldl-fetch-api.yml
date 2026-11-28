@@ -1,0 +1,14 @@
+http:
+  routers:
+    halaldl-fetch-api:
+      entryPoints:
+        - https
+      rule: Host(`halaldl-fetch.13.140.157.250.sslip.io`) && (PathPrefix(`/api/fetch`) || PathPrefix(`/api/worker`) || PathPrefix(`/api/auth`) || Path(`/api/account`))
+      service: halaldl-fetch-api
+      tls:
+        certResolver: letsencrypt
+  services:
+    halaldl-fetch-api:
+      loadBalancer:
+        servers:
+          - url: http://10.0.1.1:3010

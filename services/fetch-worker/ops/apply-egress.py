@@ -18,6 +18,7 @@ def rules(uid, addresses, table_exists):
     lines += ["table inet halaldl_fetch_egress {", "chain output {", "type filter hook output priority -10; policy accept;",
               f"meta skuid {uid} ct state established,related accept",
               f"meta skuid {uid} ip daddr 127.0.0.1 tcp dport 18656 accept",
+              f"meta skuid {uid} ip daddr 127.0.0.1 tcp dport 3010 accept",
               f"meta skuid {uid} ip daddr {{ 127.0.0.53, 127.0.0.54 }} udp dport 53 accept",
               f"meta skuid {uid} ip daddr {{ 127.0.0.53, 127.0.0.54 }} tcp dport 53 accept"]
     for ip in public_hosts:

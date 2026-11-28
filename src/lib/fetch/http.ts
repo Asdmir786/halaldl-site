@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { signValue, unsignValue } from "@/lib/fetch/crypto";
+import { classifyDatabaseError, reportDatabaseError } from "@/lib/fetch/database-errors";
 import { InputError } from "./policy";
 import { SERVER_LIMITS } from "@/lib/fetch/limits";
 import { isIP } from "node:net";
@@ -20,9 +21,20 @@ export class FetchError extends Error {
   }
 }
 
+export function publicOrigin(request: Request) {
+  const configured = process.env.SITE_URL?.trim() || process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) return configured.replace(/\/$/, "");
+  return new URL(request.url).origin;
+}
+
 export function jsonError(error: unknown) {
   if (error instanceof FetchError || error instanceof InputError) {
     return NextResponse.json({ error: error.code, message: error.message }, { status: error.status });
+  }
+  const classified = classifyDatabaseError(error);
+  if (classified.database) {
+    const reported = reportDatabaseError(error);
+    return NextResponse.json({ error: reported.code, message: reported.message }, { status: 503 });
   }
   console.error("Fetch request failed", error instanceof Error ? error.name : "unknown");
   return NextResponse.json({ error: "server", message: "Something went wrong." }, { status: 500 });

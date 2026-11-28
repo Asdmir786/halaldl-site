@@ -1,4 +1,4 @@
-import type { PoolClient } from "@neondatabase/serverless";
+import type { PoolClient } from "pg";
 import { randomUUID } from "node:crypto";
 import { assertJobId, assertPublicRequest, effectiveTier, hostedPlatforms, ownsJob } from "./policy";
 import { withClient } from "@/lib/fetch/db";
@@ -19,6 +19,7 @@ export type { PublicFormat } from "./formats";
 import { downloadVariants, publicFormat, safeThumbnail, type DownloadVariant, type WorkerFormat } from "./formats";
 import { hashClient } from "./crypto";
 import { configuredConcurrency, workerAvailability } from "./health";
+import { publicStatusFromDatabaseError, reportDatabaseError } from "./database-errors";
 
 const ACTIVE = ["queued", "probing", "waiting_choice", "downloading"];
 
@@ -137,14 +138,15 @@ export async function publicStatus() {
       return queueSnapshot(client);
     });
     return { ...result, supportedPlatforms: hostedPlatforms() };
-  } catch {
-    return { workerConnected: false, accepting: false, processing: false, notice: "connection", running: null, waiting: null, storageConfigured: storageConfigured(), supportedPlatforms: hostedPlatforms() };
+  } catch (error) {
+    reportDatabaseError(error);
+    return { ...publicStatusFromDatabaseError(error), storageConfigured: storageConfigured(), supportedPlatforms: hostedPlatforms() };
   }
 }
 
 export async function browserStatus() {
   const health = await publicStatus();
-  return { available: health.accepting, workerConnected: health.workerConnected, canDownload: "downloadAvailable" in health && health.downloadAvailable, reason: health.notice, message: "message" in health ? health.message : "The download service could not be reached. Please try again shortly.", checkedAt: new Date().toISOString(), supportedPlatforms: health.supportedPlatforms };
+  return { available: health.accepting, workerConnected: health.workerConnected, canDownload: "downloadAvailable" in health && health.downloadAvailable, reason: health.notice, message: "message" in health ? health.message : "Download records are unavailable. Please try again shortly.", checkedAt: new Date().toISOString(), supportedPlatforms: health.supportedPlatforms };
 }
 
 export async function sessionJobId(sessionId: string | null) {

@@ -1,0 +1,12 @@
+[Unit]
+Description=HalalDL fetch public-status watch every five minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=30s
+Persistent=true
+Unit=halaldl-fetch-watch.service
+
+[Install]
+WantedBy=timers.target

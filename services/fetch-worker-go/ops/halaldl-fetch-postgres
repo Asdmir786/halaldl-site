@@ -1,0 +1,18 @@
+#!/bin/bash
+set -euo pipefail
+
+: "${POSTGRES_USER:?}"
+: "${POSTGRES_DB:?}"
+: "${POSTGRES_PASSWORD:?}"
+
+exec /usr/bin/docker run --rm --name halaldl-fetch-postgres \
+  --publish 127.0.0.1:5436:5432 \
+  --volume /var/lib/halaldl-fetch/postgres:/var/lib/postgresql/data \
+  --env POSTGRES_USER \
+  --env POSTGRES_DB \
+  --env POSTGRES_PASSWORD \
+  --health-cmd="pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" \
+  --health-interval=10s \
+  --health-timeout=5s \
+  --health-retries=10 \
+  postgres:17-alpine

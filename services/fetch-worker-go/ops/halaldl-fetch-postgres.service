@@ -1,0 +1,17 @@
+[Unit]
+Description=HalalDL fetch Postgres 17 (loopback only)
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/halaldl-fetch-postgres.env
+ExecStartPre=-/usr/bin/docker rm -f halaldl-fetch-postgres
+ExecStart=/opt/halaldl-fetch/halaldl-fetch-postgres
+ExecStop=/usr/bin/docker stop -t 15 halaldl-fetch-postgres
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

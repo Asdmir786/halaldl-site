@@ -396,6 +396,10 @@ func (r *Runner) Run(ctx context.Context) error {
 			cooldown = time.Now().Add(retryDelay(failures))
 			nextTick = cooldown
 			if ctx.Err() == nil {
+				var apiErr *APIError
+				if errors.As(err, &apiErr) && apiErr.Code != "" {
+					logEvent("worker_checkin_failed", map[string]any{"code": apiErr.Code, "status": apiErr.Status})
+				}
 				logEvent("worker_retry", map[string]any{"error": err.Error(), "retryMs": retryDelay(failures).Milliseconds()})
 			}
 			continue

@@ -1,6 +1,4 @@
-import { Pool, neonConfig, type PoolClient } from "@neondatabase/serverless";
-
-neonConfig.poolQueryViaFetch = true;
+import { Pool, type PoolClient } from "pg";
 
 const globalPool = globalThis as typeof globalThis & { __halaldlFetchPool?: Pool };
 let schemaReady: Promise<void> | null = null;
@@ -14,10 +12,12 @@ function connectionString() {
 
 export function getPool() {
   if (!globalPool.__halaldlFetchPool) {
-    globalPool.__halaldlFetchPool = new Pool({ connectionString: connectionString(), max: 1 });
+    globalPool.__halaldlFetchPool = new Pool({ connectionString: connectionString(), max: 5 });
   }
   return globalPool.__halaldlFetchPool;
 }
+
+export type { PoolClient };
 
 const STATEMENTS = [
   "CREATE SCHEMA IF NOT EXISTS halaldl_fetch",

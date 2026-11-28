@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly HalalDL fetch Postgres dump
+
+[Timer]
+OnCalendar=*-*-* 03:17:00
+Persistent=yes
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target
