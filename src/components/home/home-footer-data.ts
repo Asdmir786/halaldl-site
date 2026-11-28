@@ -15,10 +15,24 @@ export const HOME_FOOTER_GROUPS: FooterLinkGroup[] = [
   {
     label: "Product",
     links: [
-      { label: "Online downloader", href: "/fetch" },
       { label: "Windows app", href: "/download" },
       { label: "Full vs Lite", href: "/compare/full-vs-lite" },
       { label: "Release notes", href: "/changelog" },
+    ],
+  },
+  {
+    label: "Online downloader",
+    links: [
+      { label: "All sites", href: "/fetch" },
+      { label: "YouTube", href: "/fetch/youtube" },
+      { label: "TikTok", href: "/fetch/tiktok" },
+      { label: "Instagram", href: "/fetch/instagram" },
+      { label: "Facebook", href: "/fetch/facebook" },
+      { label: "X", href: "/fetch/x" },
+      { label: "Reddit", href: "/fetch/reddit" },
+      { label: "Vimeo", href: "/fetch/vimeo" },
+      { label: "Dailymotion", href: "/fetch/dailymotion" },
+      { label: "SoundCloud", href: "/fetch/soundcloud" },
     ],
   },
   {

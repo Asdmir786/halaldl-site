@@ -389,7 +389,7 @@ export const GUIDES: GuideMeta[] = [
     canonicalPath: "/guides/save-public-youtube-video",
     hostedInGuides: true,
     relatedSlugs: ["web-fetch", "save-public-instagram-post", "save-public-tiktok"],
-    cta: { label: "Paste a link", href: "/fetch", eventCta: "open_web_fetch" },
+    cta: { label: "Open the YouTube downloader", href: "/fetch/youtube", eventCta: "open_web_fetch" },
     eyebrow: "YouTube",
   },
   {
@@ -403,7 +403,7 @@ export const GUIDES: GuideMeta[] = [
     canonicalPath: "/guides/save-public-instagram-post",
     hostedInGuides: true,
     relatedSlugs: ["web-fetch", "save-public-youtube-video"],
-    cta: { label: "Paste a link", href: "/fetch", eventCta: "open_web_fetch" },
+    cta: { label: "Open the Instagram downloader", href: "/fetch/instagram", eventCta: "open_web_fetch" },
     eyebrow: "Instagram",
   },
   {
@@ -417,7 +417,7 @@ export const GUIDES: GuideMeta[] = [
     canonicalPath: "/guides/save-public-tiktok",
     hostedInGuides: true,
     relatedSlugs: ["web-fetch", "save-public-instagram-post", "save-public-facebook-video"],
-    cta: { label: "Paste a link", href: "/fetch", eventCta: "open_web_fetch" },
+    cta: { label: "Open the TikTok downloader", href: "/fetch/tiktok", eventCta: "open_web_fetch" },
     eyebrow: "TikTok",
   },
   {
@@ -431,7 +431,7 @@ export const GUIDES: GuideMeta[] = [
     canonicalPath: "/guides/save-public-facebook-video",
     hostedInGuides: true,
     relatedSlugs: ["web-fetch", "save-public-tiktok", "save-public-x-reddit-vimeo"],
-    cta: { label: "Paste a link", href: "/fetch", eventCta: "open_web_fetch" },
+    cta: { label: "Open the Facebook downloader", href: "/fetch/facebook", eventCta: "open_web_fetch" },
     eyebrow: "Facebook",
   },
   {

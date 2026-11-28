@@ -54,10 +54,10 @@ with sync_playwright() as p:
                     page.get_by_label("Public video link", exact=True).fill("https://vimeo.com/1084537")
                     page.get_by_role("checkbox").check()
                     if state == "offline":
-                        expect(page.get_by_role("button", name="Check link", exact=True)).to_be_disabled()
+                        expect(page.get_by_role("button", name="Download", exact=True)).to_be_disabled()
                         expect(page.get_by_text(data["message"], exact=False)).to_be_visible()
                     else:
-                        expect(page.get_by_role("button", name="Check link", exact=True)).to_be_enabled()
+                        expect(page.get_by_role("button", name="Download", exact=True)).to_be_enabled()
                 else:
                     label = {"queued": "Queued · #1", "probing": "Working", "waiting_choice": "Choose a file", "ready": "Done", "failed": "Couldn’t finish", "paused": "Paused", "preparation_paused":"Choose a file"}[state]
                     expect(page.get_by_text(label, exact=True)).to_be_visible(timeout=30000)
@@ -72,7 +72,7 @@ with sync_playwright() as p:
                     page.locator(".fetch-panel").first.screenshot(path=str(output/"result-card-light.png"))
                 if state=="waiting_choice":
                     page.get_by_role("radio",name="Audio only",exact=True).check()
-                    expect(page.get_by_role("combobox",name="Audio",exact=True)).to_have_value("a0")
+                    expect(page.get_by_role("radio", name="Original audio M4A", exact=True)).to_be_checked()
                 results.append({"width": width, "theme": theme, "state": state, "passed": True})
                 context.close()
             print(json.dumps({"viewport": width, "theme": theme, "states_passed": 9}), flush=True)
@@ -89,7 +89,7 @@ with sync_playwright() as p:
     link = page.get_by_label("Public video link", exact=True)
     link.fill("https://vimeo.com/1084537")
     page.get_by_role("checkbox").check()
-    page.get_by_role("button", name="Check link", exact=True).click()
+    page.get_by_role("button", name="Download", exact=True).click()
     expect(page.get_by_role("alert").filter(has_text="offline")).to_contain_text("offline")
     expect(link).to_have_value("https://vimeo.com/1084537")
     expect(page.get_by_role("checkbox")).to_be_checked()
@@ -129,7 +129,7 @@ with sync_playwright() as p:
     page.goto(origin + "/fetch", wait_until="domcontentloaded")
     page.get_by_label("Public video link", exact=True).fill("https://vimeo.com/1084537")
     page.get_by_role("checkbox").check()
-    page.get_by_role("button", name="Check link", exact=True).click()
+    page.get_by_role("button", name="Download", exact=True).click()
     expect(page.get_by_text("Queued · #1", exact=True)).to_be_visible(timeout=15000)
     context.close()
     browser.close()

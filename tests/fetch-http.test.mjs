@@ -49,9 +49,12 @@ test("the retired guide redirects and is absent from the sitemap", async () => {
 });
 test("the public page names the downloader and contains no private upload pitch", async () => {
   const html = await (await call("/fetch")).text();
-  assert.match(html, /Download a video from a link/);
+  assert.match(html, /Online video downloader/);
   assert.match(html, /Online downloader/);
   assert.doesNotMatch(html, /Use the cookies saved|Pro account|Stories need Pro/);
+  const sitemap = await (await call("/sitemap.xml")).text();
+  assert.match(sitemap, /\/fetch\/youtube/);
+  assert.match(sitemap, /\/fetch\/tiktok/);
 });
 
 test("media playback policy only permits self and the configured R2 account", async () => {

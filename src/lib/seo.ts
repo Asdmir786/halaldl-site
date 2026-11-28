@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { CURRENT_RELEASE } from "@/content/releases/registry";
+import { FETCH_HUB_DESCRIPTION, FETCH_SITES } from "@/lib/fetch/sites";
 import { DEFAULT_SOCIAL_IMAGE, getSiteUrl, SITE_LINKS } from "@/lib/site";
 
 export const SITE_NAME = "HalalDL";
@@ -50,7 +51,13 @@ export const SITEMAP_ROUTES: MetadataRoute.Sitemap = [
     changeFrequency: "monthly",
     priority: 0.75,
   },
-  { url: "/fetch", lastModified: new Date("2026-10-26T00:00:00Z"), changeFrequency: "weekly", priority: 0.9 },
+  { url: "/fetch", lastModified: new Date("2026-11-28T00:00:00Z"), changeFrequency: "weekly", priority: 0.9 },
+  ...FETCH_SITES.map((site) => ({
+    url: `/fetch/${site.slug}`,
+    lastModified: new Date("2026-11-28T00:00:00Z"),
+    changeFrequency: "weekly" as const,
+    priority: 0.8,
+  })),
   { url: "/legal/terms", lastModified: new Date("2026-10-26T00:00:00Z"), changeFrequency: "monthly", priority: 0.3 },
   { url: "/legal/privacy", lastModified: new Date("2026-10-26T00:00:00Z"), changeFrequency: "monthly", priority: 0.3 },
   { url: "/legal/acceptable-use", lastModified: new Date("2026-10-26T00:00:00Z"), changeFrequency: "monthly", priority: 0.3 },
@@ -110,6 +117,33 @@ export function getSiteStructuredData() {
       sameAs: [SITE_LINKS.repoUrl],
     },
   ];
+}
+
+export function getWebApplicationSchema(options?: {
+  name?: string;
+  path?: string;
+  description?: string;
+}) {
+  const path = options?.path ?? "/fetch";
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: options?.name ?? "HalalDL Online Downloader",
+    applicationCategory: "MultimediaApplication",
+    operatingSystem: "Any",
+    isAccessibleForFree: true,
+    url: absoluteUrl(path),
+    description: options?.description ?? FETCH_HUB_DESCRIPTION,
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "USD",
+    },
+    publisher: {
+      "@type": "Organization",
+      name: SITE_NAME,
+    },
+  };
 }
 
 export function getSoftwareSourceCodeSchema() {

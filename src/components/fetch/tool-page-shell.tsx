@@ -23,7 +23,7 @@ export function ToolPageShell({
           <p className={`${currentPage === "fetch" ? "mt-2" : "mt-4"} text-base leading-relaxed text-ink-soft`}>{lede}</p>
         </header>
         <div className={`mx-auto max-w-3xl ${currentPage === "fetch" ? "mt-5" : "mt-8"}`}>{children}</div>
-        <nav aria-label="Footer" className="mt-16 grid gap-6 border-t border-line pt-8 sm:grid-cols-4">
+        <nav aria-label="Footer" className="mt-16 grid gap-6 border-t border-line pt-8 sm:grid-cols-2 lg:grid-cols-5">
           {HOME_FOOTER_GROUPS.map((group) => (
             <div key={group.label}>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">{group.label}</p>
