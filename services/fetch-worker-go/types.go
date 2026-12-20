@@ -16,7 +16,7 @@ const GiB = 1024 * MiB
 
 var uuidPattern = regexp.MustCompile(`^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$`)
 var selectorPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*(?:\+[A-Za-z0-9][A-Za-z0-9._-]*)?$`)
-var extensions = []string{"mp4", "webm", "mkv", "m4a", "mp3", "aac", "ogg", "opus", "wav", "flac", "mov", "m4v"}
+var extensions = []string{"mp4", "webm", "mkv", "m4a", "mp3", "aac", "ogg", "opus", "wav", "flac", "mov", "m4v", "zip", "jpg", "jpeg", "png", "webp", "gif"}
 
 type Job struct {
 	Cookies         json.RawMessage `json:"cookies,omitempty"`
@@ -37,6 +37,7 @@ type Job struct {
 	MaxSeconds      float64         `json:"maxSeconds"`
 	MaxHeight       int             `json:"maxHeight"`
 	ExpectedHeight  *int            `json:"expectedHeight"`
+	MaxItems        int             `json:"maxItems"`
 }
 
 func newID() string {
@@ -74,8 +75,18 @@ func (j Job) Validate() error {
 	if !hosts[h] || !uuidPattern.MatchString(j.ID) || !uuidPattern.MatchString(j.WorkerID) || !uuidPattern.MatchString(j.LeaseToken) || j.ProtocolVersion != 3 || (j.Kind != "probe" && j.Kind != "download") || j.MaxBytes < 1 || j.MaxBytes > 800*MiB || j.MaxSeconds <= 0 || j.MaxSeconds > 1800 || j.MaxHeight < 1 || j.MaxHeight > 2160 {
 		return errors.New("unsupported")
 	}
-	if j.Kind == "download" && (!selectorPattern.MatchString(j.FormatSelector) || !slices.Contains(extensions, j.Extension) || !slices.Contains([]string{"audio", "video"}, j.MediaType) || !slices.Contains([]string{"audio", "video_only", "video_audio"}, j.DeliveryMode) || (j.DeliveryMode == "audio") != (j.MediaType == "audio")) {
-		return errors.New("unsupported")
+	if j.Kind == "download" {
+		imageOrZip := slices.Contains([]string{"zip", "jpg", "jpeg", "png", "webp", "gif"}, j.Extension)
+		if !selectorPattern.MatchString(j.FormatSelector) || !slices.Contains(extensions, j.Extension) {
+			return errors.New("unsupported")
+		}
+		if imageOrZip {
+			if j.MediaType != "video" || !slices.Contains([]string{"video_only", "video_audio"}, j.DeliveryMode) {
+				return errors.New("unsupported")
+			}
+		} else if !slices.Contains([]string{"audio", "video"}, j.MediaType) || !slices.Contains([]string{"audio", "video_only", "video_audio"}, j.DeliveryMode) || (j.DeliveryMode == "audio") != (j.MediaType == "audio") {
+			return errors.New("unsupported")
+		}
 	}
 	return nil
 }

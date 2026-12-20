@@ -89,6 +89,18 @@ func (p *Processor) Process(parent context.Context, j Job) (result Result) {
 			}
 		}
 	}()
+	if j.Platform == "instagram" {
+		var ig Result
+		ig, err = p.processInstagram(ctx, j, dir)
+		if err != nil {
+			return
+		}
+		result = ig
+		result.ID = j.ID
+		result.WorkerID = j.WorkerID
+		result.LeaseToken = j.LeaseToken
+		return
+	}
 	args := []string{"--ignore-config", "--no-plugin-dirs", "--no-cache-dir", "--no-playlist", "--no-warnings", "--no-progress", "--socket-timeout", "20", "--retries", "2", "--fragment-retries", "2", "--concurrent-fragments", "1", "--proxy", p.ProxyURL}
 	if p.JSRuntime != "" {
 		args = append(args, "--js-runtimes", "node:"+p.JSRuntime)

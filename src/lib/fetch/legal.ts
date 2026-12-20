@@ -28,7 +28,7 @@ export const LEGAL_PAGES = {
     description: "What the web fetch tool will refuse.",
     paragraphs: [
       "Submit one public post or video per link. Playlists, channels, and unknown sites are refused.",
-      "Submit a single video or audio item. Photo posts, carousels and collections are not supported.",
+      "Submit one public post or video per link. Instagram carousels are prepared as one ZIP within the item limit. Stories and private posts stay refused.",
       "Do not submit platform passwords, session cookies or proxy credentials.",
       "Do not try to bypass the daily limit, the active-link limit, or the server-wide ceiling by scripting the API.",
       "When the Contabo worker is at its CPU, memory, disk, or queue ceiling, new work waits. Running jobs finish.",

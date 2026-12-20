@@ -22,7 +22,85 @@ const bytes = (f: WorkerFormat) => {
 const codec = (value: unknown) => typeof value === "string" && value !== "none" && value.length > 0;
 const extension = (f: WorkerFormat) => typeof f.ext === "string" && MEDIA_EXTENSIONS.includes(f.ext) ? f.ext : null;
 
+function instagramVariants(input: WorkerFormat[], tier: FetchTier): DownloadVariant[] | null {
+  const special = input.filter(
+    (f) =>
+      typeof f.format_id === "string" &&
+      (f.format_id === "igzip" || f.format_id === "igvid" || f.format_id === "igimg") &&
+      extension(f),
+  );
+  if (special.length === 0) return null;
+  const cap = TIER_LIMITS[tier];
+  const results: DownloadVariant[] = [];
+  for (const f of special) {
+    const ext = extension(f)!;
+    const size = bytes(f);
+    if (size && size > cap.maxBytes) continue;
+    if (f.format_id === "igzip" && ext === "zip") {
+      results.push({
+        formatId: "v0",
+        selector: "igzip",
+        label: "All items · ZIP",
+        ext: "zip",
+        height: null,
+        fps: null,
+        filesize: size,
+        mediaType: "video",
+        hasAudio: true,
+        deliveryMode: "video_audio",
+      });
+      continue;
+    }
+    if (f.format_id === "igimg") {
+      results.push({
+        formatId: "v0",
+        selector: "igimg",
+        label: "Original image",
+        ext,
+        height: pictureEdge(f.width, f.height),
+        fps: null,
+        filesize: size,
+        mediaType: "video",
+        hasAudio: false,
+        deliveryMode: "video_only",
+      });
+      continue;
+    }
+    if (f.format_id === "igvid") {
+      results.push({
+        formatId: "v0",
+        selector: "igvid",
+        label: "Original video",
+        ext,
+        height: pictureEdge(f.width, f.height),
+        fps: null,
+        filesize: size,
+        mediaType: "video",
+        hasAudio: true,
+        deliveryMode: "video_audio",
+      });
+      if (ext === "mp4" || ext === "mov" || ext === "webm" || ext === "m4v") {
+        results.push({
+          formatId: "a0",
+          selector: "igvid",
+          label: "Audio · original quality",
+          ext: ext === "webm" ? "webm" : "m4a",
+          height: null,
+          fps: null,
+          filesize: null,
+          mediaType: "audio",
+          hasAudio: true,
+          deliveryMode: "audio",
+        });
+      }
+    }
+  }
+  return results;
+}
+
 export function downloadVariants(input: WorkerFormat[], tier: FetchTier): DownloadVariant[] {
+  const instagram = instagramVariants(input, tier);
+  if (instagram) return instagram;
   const cap = TIER_LIMITS[tier];
   const formats = input.slice(0, 500).filter(f => validId(f.format_id) && extension(f));
   const audio = formats.filter(f => f.vcodec === "none" && codec(f.acodec))

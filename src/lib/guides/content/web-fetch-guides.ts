@@ -18,7 +18,7 @@ export const webFetchArticle: GuideArticle = {
     { type: "heading", level: 2, id: "steps", text: "Three steps" },
     { type: "list", ordered: true, items: ["Copy a public video or post link.", "Paste it, confirm you can save it, and pass the check.", "Pick the resolution. The highest one is already selected. Then save the file."] },
     { type: "heading", level: 2, id: "which-link", text: "Which links work" },
-    { type: "paragraph", text: "You can try public links from YouTube, Instagram, TikTok, Facebook, X, Reddit, Vimeo, Dailymotion and SoundCloud. Results depend on the source and may vary. Playlists, channels, profiles, Stories and photo collections are not supported on the web." },
+    { type: "paragraph", text: "You can try public links from YouTube, Instagram, TikTok, Facebook, X, Reddit, Vimeo, Dailymotion and SoundCloud. Results depend on the source and may vary. Playlists, channels, profiles and Stories are not supported. Public Instagram carousels download as a ZIP." },
     { type: "cta", cta: hubCta },
   ],
 };
@@ -42,15 +42,15 @@ export const youtubeFetchArticle: GuideArticle = {
 export const instagramFetchArticle: GuideArticle = {
   slug: "save-public-instagram-post",
   faqs: [
-    { question: "Does a carousel count as one link?", answer: "No. Use a single public video or Reel. Photo posts and carousels are not supported." },
+    { question: "Does a carousel count as one link?", answer: "Yes. Paste the public post once. Public carousel items are packed into one ZIP download." },
     { question: "What about a story?", answer: "Only supported public links are available. Stories, private posts, and login-protected media are not supported." },
   ],
   blocks: [
-    { type: "paragraph", text: "Try one public Instagram video or Reel in /fetch. Some links may have download or verification issues; try again later if the request fails. Private posts and Stories are not supported by the web tool." },
+    { type: "paragraph", text: "Try one public Instagram Reel, video post, or carousel in /fetch. Carousels download as a ZIP. Private posts and Stories are not supported by the web tool." },
     { type: "heading", level: 2, id: "copy", text: "Copy the post, not the profile" },
     { type: "list", items: ["Open the post or Reel.", "Use Share, then Copy link.", "The link should contain /p/ or /reel/.", "A profile URL, a highlight tray, or a /stories/ link is not this job."] },
     { type: "heading", level: 2, id: "carousel", text: "Carousels" },
-    { type: "paragraph", text: "Choose a link to one video or Reel. Photo posts and carousels are not supported." },
+    { type: "paragraph", text: "Paste the public post link. When Instagram returns several public items, /fetch prepares one ZIP with all of them within the daily item limit." },
     { type: "cta", cta: instagramCta },
   ],
 };

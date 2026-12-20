@@ -456,7 +456,11 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
               {job.ready ? (
                 <div className="mt-5">
                   <p className="text-sm text-ink-soft">
-                    {MODES.find((item) => item.value === job.deliveryMode)?.label ?? "File"}
+                    {job.extension === "zip"
+                      ? "Carousel ZIP"
+                      : ["jpg", "jpeg", "png", "webp", "gif"].includes(job.extension ?? "")
+                        ? "Image"
+                        : (MODES.find((item) => item.value === job.deliveryMode)?.label ?? "File")}
                     {job.quality ? ` · ${job.quality}` : ""} · {size(job.bytes)} · {job.extension?.toUpperCase()}
                     {job.expiresAt ? ` · Expires ${new Date(job.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}
                   </p>
@@ -464,6 +468,8 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
                     <div className="mt-3">
                       {job.deliveryMode === "audio" ? (
                         <audio key={`${job.id}:${f.preview.url}`} controls preload="metadata" src={f.preview.url} aria-label="Audio preview" className="w-full" onError={() => setPreviewError("Preview could not play. Try downloading the file.")} />
+                      ) : ["jpg", "jpeg", "png", "webp", "gif"].includes(job.extension ?? "") ? (
+                        <img key={`${job.id}:${f.preview.url}`} src={f.preview.url} alt="" className="max-h-80 w-full rounded-lg object-contain bg-paper" onError={() => setPreviewError("Preview could not load. Try downloading the file.")} />
                       ) : (
                         <video key={`${job.id}:${f.preview.url}`} controls playsInline preload="metadata" src={f.preview.url} aria-label="Video preview" className="max-h-80 w-full rounded-lg bg-black" onError={() => setPreviewError("Preview could not play. Try downloading the file.")} />
                       )}
@@ -479,18 +485,20 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
                       <Download className="size-4" aria-hidden="true" />
                       Download
                     </button>
-                    <button
-                      type="button"
-                      disabled={!!busy}
-                      onClick={() => {
-                        setPreviewError("");
-                        void f.media(job, true);
-                      }}
-                      className={secondary}
-                    >
-                      <Play className="size-4" aria-hidden="true" />
-                      Preview
-                    </button>
+                    {job.extension !== "zip" ? (
+                      <button
+                        type="button"
+                        disabled={!!busy}
+                        onClick={() => {
+                          setPreviewError("");
+                          void f.media(job, true);
+                        }}
+                        className={secondary}
+                      >
+                        <Play className="size-4" aria-hidden="true" />
+                        Preview
+                      </button>
+                    ) : null}
                     <button type="button" disabled={!canRestart} onClick={() => void f.restart(job, "change_quality")} className={secondary}>
                       Change quality
                     </button>

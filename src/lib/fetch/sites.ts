@@ -83,7 +83,7 @@ export const FETCH_HUB_FAQS: FetchFaq[] = [
   {
     question: "Which links work?",
     answer:
-      "Public links from YouTube, Instagram, TikTok, Facebook, X, Reddit, Vimeo, Dailymotion, and SoundCloud. Playlists, channels, profiles, Stories, and photo collections are refused.",
+      "Public links from YouTube, Instagram, TikTok, Facebook, X, Reddit, Vimeo, Dailymotion, and SoundCloud. Playlists, channels, profiles, and Stories are refused. Public Instagram carousels download as a ZIP.",
   },
   {
     question: "Where is the file saved?",
@@ -206,9 +206,9 @@ export const FETCH_SITES: FetchSite[] = [
     name: "Instagram",
     title: "Instagram video downloader — HalalDL",
     description:
-      "Paste a public Instagram Reel or video post, choose a quality, and save the file in your browser. Stories, profiles, and photo carousels are not supported.",
+      "Paste a public Instagram Reel, video post, or carousel, then save it in your browser. Carousels download as a ZIP. Stories and private posts are not supported.",
     h1: "Instagram video downloader",
-    lede: "Paste one public Instagram Reel or video post. Stories, highlights, profiles, and photo carousels are refused.",
+    lede: "Paste one public Instagram Reel, video post, or carousel. Carousels come as a ZIP. Stories, highlights, and private posts are refused.",
     placeholder: "Paste a public Instagram link",
     linkPatterns: [
       "A post uses instagram.com/p/…",
@@ -218,17 +218,18 @@ export const FETCH_SITES: FetchSite[] = [
     ],
     howTo: [
       { title: "Open the Reel or post", body: "Use Share, then Copy link. The address should contain /p/ or /reel/." },
-      { title: "Paste the public link", body: "Confirm you can save it. Photo posts and carousels are refused even if the page loads." },
-      { title: "Choose the file", body: "Pick a quality and download the video. The prepared file lasts six hours." },
+      { title: "Paste the public link", body: "Confirm you can save it. Public carousels are supported and download as one ZIP." },
+      { title: "Choose the file", body: "Pick the prepared file (or ZIP) and download. Files last six hours." },
     ],
     outputs: [
-      { content: "Reels and video posts", file: "MP4", detail: "One public video with its sound, in the qualities that fit the limit." },
-      { content: "Audio", file: "M4A", detail: "The original audio when Instagram lists a separate track." },
+      { content: "Reels and video posts", file: "MP4", detail: "One public video with its sound when the source allows it." },
+      { content: "Photo posts and carousels", file: "JPG / ZIP", detail: "A single image, or a ZIP of every public carousel item." },
+      { content: "Audio", file: "M4A", detail: "Original audio from a video post when you choose audio-only." },
     ],
     faqs: [
       {
         question: "Does a carousel count as one link?",
-        answer: "No. Use a single public video or Reel. Photo posts and carousels are not supported.",
+        answer: "Yes. Paste the public post link once. The tool prepares every public item into one ZIP download.",
       },
       {
         question: "What about a story?",

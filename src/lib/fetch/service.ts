@@ -666,7 +666,7 @@ export async function completeJob(request: Request, jobId: string, body: {
         );
         return;
       }
-      if (body.itemCount != null && body.itemCount !== 1) {
+      if (body.itemCount != null && (body.itemCount < 1 || body.itemCount > limits.maxCarouselItems)) {
         await client.query(
           `UPDATE halaldl_fetch.jobs SET status = 'failed', error_code = 'too_many_items', updated_at = now() WHERE id = $1`,
           [jobId],

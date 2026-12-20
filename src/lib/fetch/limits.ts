@@ -18,7 +18,7 @@ export const TIER_LIMITS: Record<FetchTier, TierLimits> = {
     maxHeight: 1080,
     maxSeconds: 10 * 60,
     maxBytes: 200 * 1024 * 1024,
-    maxCarouselItems: 1,
+    maxCarouselItems: 10,
   },
   free: {
     dailyDownloads: 75,
@@ -27,7 +27,7 @@ export const TIER_LIMITS: Record<FetchTier, TierLimits> = {
     maxHeight: 2160,
     maxSeconds: 30 * 60,
     maxBytes: 800 * 1024 * 1024,
-    maxCarouselItems: 1,
+    maxCarouselItems: 20,
   },
 
 };

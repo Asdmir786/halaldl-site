@@ -1,4 +1,4 @@
-export const MEDIA_EXTENSIONS = ["mp4", "webm", "mkv", "m4a", "mp3", "aac", "ogg", "opus", "wav", "flac", "mov", "m4v"];
+export const MEDIA_EXTENSIONS = ["mp4", "webm", "mkv", "m4a", "mp3", "aac", "ogg", "opus", "wav", "flac", "mov", "m4v", "zip", "jpg", "jpeg", "png", "webp", "gif"];
 
 /** The conventional quality number is the shorter side. Portrait files stay measurable. */
 export function pictureEdge(width, height) {
