@@ -323,12 +323,7 @@ func splitDownloadGramBlocks(html string) []string {
 		if i+1 < len(indexes) {
 			end = indexes[i+1][0]
 		}
-		chunk := html[start:end]
-		// Trim at a reasonable close if present.
-		if m := reCloseDiv.FindStringIndex(chunk[len(loc[0]-start):]); m != nil {
-			// keep full chunk; regex split is enough for href extraction
-		}
-		blocks = append(blocks, chunk)
+		blocks = append(blocks, html[start:end])
 	}
 	return blocks
 }
