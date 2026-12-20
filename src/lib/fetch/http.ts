@@ -48,6 +48,16 @@ export function clientIp(request: Request) {
   return null;
 }
 
+export const DEVICE_COOKIE = "halaldl_fetch_device";
+
+export async function readDeviceHash() {
+  return readSignedCookie(DEVICE_COOKIE);
+}
+
+export function grantDeviceHash(response: NextResponse, deviceHash: string) {
+  setSignedCookie(response, DEVICE_COOKIE, deviceHash, 30 * 24 * 60 * 60);
+}
+
 export async function readJsonObject(request: Request, maxBytes = 8192): Promise<Record<string, unknown>> {
   if (!request.headers.get("content-type")?.includes("application/json")) throw new InputError("body", "Send a JSON request.");
   const reader = request.body?.getReader();

@@ -11,7 +11,7 @@ export const webFetchArticle: GuideArticle = {
   slug: "web-fetch",
   faqs: [
     { question: "Do I install anything?", answer: "No. /fetch runs in the browser. The Windows app is a separate download for people who want the file saved on their own PC." },
-    { question: "How many links can I paste?", answer: "50 confirmed saves a day with no account, one at a time. A Google sign-in raises that to 75 a day and three links at a time." },
+    { question: "How many links can I paste?", answer: "15 confirmed saves a day with no account, one at a time. A Google sign-in raises that to 45 a day and up to three links at a time." },
   ],
   blocks: [
     { type: "paragraph", text: "Paste one public link into /fetch, then choose a video quality or original audio format. Some sources may have temporary issues; try again later if a download fails. Completed files expire after six hours." },

@@ -33,7 +33,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     <ToolPageShell
       currentPage="account"
       title="Account"
-      lede="A free Google sign-in bumps you to 75 online downloads a day, three links at once, and up to 4K within the file-size limit."
+      lede="A free Google sign-in bumps you to 45 online downloads a day, up to three links at once, and up to 4K within the file-size limit."
     >
       {params.error ? <p className="mb-4 text-sm font-medium text-coral-strong">Sign-in did not finish. Try again.</p> : null}
       <div className="mb-6 rounded-2xl border border-line bg-paper/60 px-4 py-3 text-sm text-ink-soft">
@@ -70,7 +70,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             Continue with Google
           </a>
           <p className="text-sm text-ink-soft">
-            Right now sign-in is Google only — Apple, GitHub, and email login are not wired up yet. Guests get 50 online downloads a day; Google unlocks 75 a day, three active links, and up to 4K. YouTube often works better in the{" "}
+            Right now sign-in is Google only — Apple, GitHub, and email login are not wired up yet. Guests get 15 online downloads a day; Google unlocks 45 a day, up to three active links, and up to 4K. YouTube often works better in the{" "}
             <Link href="/download" className="font-semibold text-ink underline underline-offset-2">
               Windows app
             </Link>

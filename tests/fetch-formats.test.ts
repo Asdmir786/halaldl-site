@@ -59,5 +59,17 @@ test("portrait video is labeled by its shorter side and still respects the guest
 });
 test("thumbnails must use known HTTPS media hosts", () => {
   assert.equal(safeThumbnail("https://i.ytimg.com/vi/example/default.jpg"), "https://i.ytimg.com/vi/example/default.jpg");
+  assert.equal(safeThumbnail("https://scontent.cdninstagram.com/v/t51.2885-15/x.jpg"), "https://scontent.cdninstagram.com/v/t51.2885-15/x.jpg");
   for (const url of ["http://i.ytimg.com/x", "https://127.0.0.1/x", "https://i.ytimg.com.evil.test/x", "https://user:pass@i.ytimg.com/x", "https://i.ytimg.com:444/x"]) assert.equal(safeThumbnail(url), null);
+});
+test("Instagram image and ZIP formats stay labeled as still media", () => {
+  const image = downloadVariants([{ format_id: "igimg", ext: "png", width: 1080, height: 1350, vcodec: "igimg", acodec: "none", filesize: 420_000 }], "anonymous");
+  assert.equal(image.length, 1);
+  assert.equal(image[0].deliveryMode, "image");
+  assert.equal(image[0].mediaType, "image");
+  assert.equal(image[0].hasAudio, false);
+  assert.equal(image[0].filesize, 420_000);
+  const zip = downloadVariants([{ format_id: "igzip", ext: "zip", vcodec: "igzip", acodec: "none", filesize: 2_000_000 }], "anonymous");
+  assert.equal(zip[0].deliveryMode, "archive");
+  assert.equal(zip[0].mediaType, "archive");
 });

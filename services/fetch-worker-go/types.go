@@ -76,12 +76,16 @@ func (j Job) Validate() error {
 		return errors.New("unsupported")
 	}
 	if j.Kind == "download" {
-		imageOrZip := slices.Contains([]string{"zip", "jpg", "jpeg", "png", "webp", "gif"}, j.Extension)
 		if !selectorPattern.MatchString(j.FormatSelector) || !slices.Contains(extensions, j.Extension) {
 			return errors.New("unsupported")
 		}
-		if imageOrZip {
-			if j.MediaType != "video" || !slices.Contains([]string{"video_only", "video_audio"}, j.DeliveryMode) {
+		imageExt := slices.Contains([]string{"jpg", "jpeg", "png", "webp", "gif"}, j.Extension)
+		if j.Extension == "zip" {
+			if j.MediaType != "archive" || j.DeliveryMode != "archive" {
+				return errors.New("unsupported")
+			}
+		} else if imageExt {
+			if j.MediaType != "image" || j.DeliveryMode != "image" {
 				return errors.New("unsupported")
 			}
 		} else if !slices.Contains([]string{"audio", "video"}, j.MediaType) || !slices.Contains([]string{"audio", "video_only", "video_audio"}, j.DeliveryMode) || (j.DeliveryMode == "audio") != (j.MediaType == "audio") {

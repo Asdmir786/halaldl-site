@@ -28,13 +28,15 @@ test("the result distinguishes real work from paused and waiting states", () => 
 test("quota snapshots report remaining daily prepares", () => {
   const guest = buildQuotaSnapshot("anonymous", 12, new Date("2026-03-20T12:00:00Z"));
   assert.equal(guest.signedIn, false);
-  assert.equal(guest.dailyLimit, 50);
+  assert.equal(guest.dailyLimit, 15);
   assert.equal(guest.used, 12);
-  assert.equal(guest.remaining, 38);
+  assert.equal(guest.remaining, 3);
+  assert.equal(guest.activeUrls, 1);
   assert.equal(guest.resetsAt, "2026-03-21T00:00:00.000Z");
 
-  const signedIn = buildQuotaSnapshot("free", 75, new Date("2026-03-20T12:00:00Z"));
+  const signedIn = buildQuotaSnapshot("free", 45, new Date("2026-03-20T12:00:00Z"));
   assert.equal(signedIn.signedIn, true);
-  assert.equal(signedIn.dailyLimit, 75);
+  assert.equal(signedIn.dailyLimit, 45);
   assert.equal(signedIn.remaining, 0);
+  assert.equal(signedIn.activeUrls, 3);
 });

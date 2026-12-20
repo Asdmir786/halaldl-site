@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, ClipboardPaste, Download, Link2, LoaderCircle, Play, X, AlertCircle, Clock3, MonitorDown } from "lucide-react";
+import { ArrowRight, Check, ClipboardPaste, Download, Link2, LoaderCircle, Play, Share2, X, AlertCircle, Clock3, MonitorDown } from "lucide-react";
 import { TurnstileField } from "./turnstile-field";
 import { activeJob, useFetchJobs, type Job } from "./use-fetch-jobs";
 import { jobPresentation } from "@/lib/fetch/presentation";
@@ -16,14 +16,26 @@ const MODES: { value: DeliveryMode; label: string }[] = [
   { value: "video_audio", label: "Video + audio" },
   { value: "audio", label: "Audio only" },
   { value: "video_only", label: "Video only" },
+  { value: "image", label: "Image" },
+  { value: "archive", label: "All items · ZIP" },
 ];
 const STEPS = ["Checking", "Choose file", "Preparing", "Ready"] as const;
-const modeOf = (f: PublicFormat) => f.deliveryMode ?? (f.mediaType === "audio" ? "audio" : f.hasAudio ? "video_audio" : "video_only");
+const modeOf = (f: PublicFormat) =>
+  f.deliveryMode ??
+  (f.mediaType === "audio"
+    ? "audio"
+    : f.mediaType === "image"
+      ? "image"
+      : f.mediaType === "archive"
+        ? "archive"
+        : f.hasAudio
+          ? "video_audio"
+          : "video_only");
 const ERRORS: Record<string, string> = {
   public_only: "Only public links work. Private posts and Stories are not supported.",
   too_long: "This video is too long.",
   too_big: "This file is too large. Try a smaller quality.",
-  too_many_items: "Choose one video. Collections and carousels are not supported.",
+  too_many_items: "This carousel has too many items for the online tool. Try fewer items, or use the Windows app.",
   no_format: "No playable file fits the current limits.",
   expired: "This file has expired. Recheck the link to prepare a new file.",
   blocked: "The source refused this cloud download. Try again later, or use the Windows app for a local save.",
@@ -36,10 +48,17 @@ const ERRORS: Record<string, string> = {
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mint-strong";
 const primary = `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-paper hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-45 ${focus}`;
 const secondary = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line-strong px-3 py-2 text-sm font-semibold text-ink hover:bg-paper disabled:cursor-not-allowed disabled:opacity-45 ${focus}`;
-const size = (bytes?: number | null) => (bytes ? `${(bytes / 1048576).toFixed(1)} MB` : "Size not provided");
+const size = (bytes?: number | null) => {
+  if (!bytes) return "Size not provided";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1048576) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / 1048576).toFixed(bytes >= 10 * 1048576 ? 0 : 1)} MB`;
+};
 const duration = (s: number | null) => (s == null ? "" : `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, "0")}`);
 const siteName = (platform: string) => SITE_DISPLAY_NAMES[platform] ?? "Link";
 const mb = (bytes: number) => `${Math.round(bytes / 1048576)} MB`;
+const stillMedia = (formats: PublicFormat[]) =>
+  formats.length > 0 && formats.every((format) => modeOf(format) === "image" || modeOf(format) === "archive");
 function youtubeChallenge(job: Job | null) {
   return !!job && job.platform === "youtube" && (job.errorCode === "source_challenge" || job.errorCode === "blocked");
 }
@@ -52,7 +71,9 @@ function QuotaStrip({ quota }: { quota?: QuotaSnapshot }) {
         <span className="font-semibold text-ink">{quota.signedIn ? "Signed in" : "Guest"}</span>
         {" · "}
         <span className="text-ink">{quota.remaining}</span> of {quota.dailyLimit} online downloads left today
-        {" · "}up to {quota.maxHeight}p · {Math.round(quota.maxSeconds / 60)} min · {mb(quota.maxBytes)}
+        {" · "}
+        {quota.activeUrls > 1 ? `up to ${quota.activeUrls} links at once · ` : "1 link at a time · "}
+        up to {quota.maxHeight}p · {Math.round(quota.maxSeconds / 60)} min · {mb(quota.maxBytes)}
       </p>
       <p className="text-ink-muted">
         Resets {resetLabel} UTC
@@ -60,7 +81,7 @@ function QuotaStrip({ quota }: { quota?: QuotaSnapshot }) {
           <>
             {" · "}
             <Link href="/account" className={`font-semibold text-ink underline underline-offset-2 ${focus}`}>
-              Sign in for 75 a day
+              Sign in for 45 a day · 3 links at once
             </Link>
           </>
         ) : null}
@@ -229,7 +250,7 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
           className="grid gap-3"
         >
           <label htmlFor="fetch-url" className="text-sm font-semibold text-ink">
-            Public video link
+            Public link
           </label>
           <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
             <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-line-strong bg-paper px-3 focus-within:border-mint-strong focus-within:ring-2 focus-within:ring-mint-strong/30">
@@ -384,38 +405,42 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
                   }}
                   className="mt-5 grid gap-4"
                 >
+                  {(() => {
+                    const availableModes = MODES.filter((item) => job.formats.some((format) => modeOf(format) === item.value));
+                    if (availableModes.length <= 1) return null;
+                    return (
+                      <fieldset disabled={!!busy}>
+                        <legend className="mb-2 text-xs font-semibold text-ink-soft">File</legend>
+                        <div className="flex flex-wrap gap-2">
+                          {availableModes.map((item) => {
+                            const first = job.formats.find((format) => modeOf(format) === item.value);
+                            return (
+                              <label
+                                key={item.value}
+                                className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
+                                  mode === item.value ? "border-mint-strong bg-paper font-semibold text-ink" : "border-line-strong text-ink"
+                                }`}
+                              >
+                                <input
+                                  type="radio"
+                                  name="file-mode"
+                                  checked={mode === item.value}
+                                  disabled={!first}
+                                  onChange={() => first && f.setFormatId(first.formatId)}
+                                  className="accent-mint-strong"
+                                />
+                                {item.label}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </fieldset>
+                    );
+                  })()}
                   <fieldset disabled={!!busy}>
-                    <legend className="mb-2 text-xs font-semibold text-ink-soft">File</legend>
-                    <div className="flex flex-wrap gap-2">
-                      {MODES.map((item) => {
-                        const first = job.formats.find((format) => modeOf(format) === item.value);
-                        return (
-                          <label
-                            key={item.value}
-                            className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
-                              !first
-                                ? "border-line text-ink-muted"
-                                : mode === item.value
-                                  ? "border-mint-strong bg-paper font-semibold text-ink"
-                                  : "border-line-strong text-ink"
-                            }`}
-                          >
-                            <input
-                              type="radio"
-                              name="file-mode"
-                              checked={mode === item.value}
-                              disabled={!first}
-                              onChange={() => first && f.setFormatId(first.formatId)}
-                              className="accent-mint-strong"
-                            />
-                            {item.label}
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </fieldset>
-                  <fieldset disabled={!!busy}>
-                    <legend className="mb-2 text-xs font-semibold text-ink-soft">{mode === "audio" ? "Audio" : "Quality"}</legend>
+                    <legend className="mb-2 text-xs font-semibold text-ink-soft">
+                      {mode === "audio" ? "Audio" : mode === "image" ? "Image" : mode === "archive" ? "Archive" : "Quality"}
+                    </legend>
                     <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
                       {listed.map((format) => {
                         const checked = f.formatId === format.formatId;
@@ -445,7 +470,13 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
                     {busy === "confirm" ? "Starting…" : "Prepare download"}
                     <ArrowRight className="size-4" aria-hidden="true" />
                   </button>
-                  {!job.formats.some((format) => format.hasAudio) ? <p className="text-xs text-ink-soft">No audio on this link.</p> : mode === "video_only" ? <p className="text-xs text-ink-soft">Video without audio.</p> : null}
+                  {stillMedia(job.formats)
+                    ? null
+                    : !job.formats.some((format) => format.hasAudio)
+                      ? <p className="text-xs text-ink-soft">No audio on this link.</p>
+                      : mode === "video_only"
+                        ? <p className="text-xs text-ink-soft">Video without audio.</p>
+                        : null}
                   {!health?.canDownload ? (
                     <p role="status" className="text-sm text-ink-soft">
                       File preparation is temporarily paused. Your link and choices are saved.
@@ -469,6 +500,8 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
                       {job.deliveryMode === "audio" ? (
                         <audio key={`${job.id}:${f.preview.url}`} controls preload="metadata" src={f.preview.url} aria-label="Audio preview" className="w-full" onError={() => setPreviewError("Preview could not play. Try downloading the file.")} />
                       ) : ["jpg", "jpeg", "png", "webp", "gif"].includes(job.extension ?? "") ? (
+                        // Preview uses a signed R2 URL outside next/image's host allowlist.
+                        // eslint-disable-next-line @next/next/no-img-element
                         <img key={`${job.id}:${f.preview.url}`} src={f.preview.url} alt="" className="max-h-80 w-full rounded-lg object-contain bg-paper" onError={() => setPreviewError("Preview could not load. Try downloading the file.")} />
                       ) : (
                         <video key={`${job.id}:${f.preview.url}`} controls playsInline preload="metadata" src={f.preview.url} aria-label="Video preview" className="max-h-80 w-full rounded-lg bg-black" onError={() => setPreviewError("Preview could not play. Try downloading the file.")} />
@@ -499,8 +532,14 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
                         Preview
                       </button>
                     ) : null}
+                    <button type="button" disabled={!!busy || job.extension === "zip"} onClick={() => void f.share(job)} className={secondary}>
+                      <Share2 className="size-4" aria-hidden="true" />
+                      {busy === "share" ? "Sharing…" : "Share"}
+                    </button>
                     <button type="button" disabled={!canRestart} onClick={() => void f.restart(job, "change_quality")} className={secondary}>
-                      Change quality
+                      {["jpg", "jpeg", "png", "webp", "gif", "zip"].includes(job.extension ?? "") || job.deliveryMode === "image" || job.deliveryMode === "archive"
+                        ? "Change file"
+                        : "Change quality"}
                     </button>
                   </div>
                 </div>

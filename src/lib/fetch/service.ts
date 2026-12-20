@@ -17,7 +17,7 @@ type SessionRow = {
 
 export type { PublicFormat } from "./formats";
 import { downloadVariants, publicFormat, safeThumbnail, type DownloadVariant, type WorkerFormat } from "./formats";
-import { hashClient } from "./crypto";
+import { hashClient, hashDevice, parseDeviceVisitorId } from "./crypto";
 import { configuredConcurrency, workerAvailability } from "./health";
 import { publicStatusFromDatabaseError, reportDatabaseError } from "./database-errors";
 
@@ -144,26 +144,57 @@ export async function publicStatus() {
   }
 }
 
-async function sessionQuota(sessionId: string | null): Promise<QuotaSnapshot> {
+async function spentDownloadsToday(client: PoolClient, session: SessionRow, ip: string | null, deviceHash: string | null) {
+  const owned = session.user_id ? "user_id = $1" : "session_id = $1";
+  const owner = session.user_id ?? session.id;
+  const day = startOfUtcDay();
+  const sessionSpent = await client.query<{ count: string }>(
+    `SELECT count(*) FROM halaldl_fetch.jobs WHERE ${owned} AND quota_spent = true AND COALESCE(confirmed_at, created_at) >= $2`,
+    [owner, day],
+  );
+  let used = Number(sessionSpent.rows[0]?.count ?? 0);
+  // Guests clearing cookies get a new session; bind the daily cap to IP + device
+  // fingerprint hashes so wiping site data alone does not reset the allotment.
+  if (!session.user_id) {
+    if (ip) {
+      const ipSpent = await client.query<{ count: string }>(
+        `SELECT count(*) FROM halaldl_fetch.jobs WHERE client_hash = $1 AND user_id IS NULL AND quota_spent = true AND COALESCE(confirmed_at, created_at) >= $2`,
+        [hashClient(ip), day],
+      );
+      used = Math.max(used, Number(ipSpent.rows[0]?.count ?? 0));
+    }
+    if (deviceHash) {
+      const deviceSpent = await client.query<{ count: string }>(
+        `SELECT count(*) FROM halaldl_fetch.jobs WHERE device_hash = $1 AND user_id IS NULL AND quota_spent = true AND COALESCE(confirmed_at, created_at) >= $2`,
+        [deviceHash, day],
+      );
+      used = Math.max(used, Number(deviceSpent.rows[0]?.count ?? 0));
+    }
+  }
+  return used;
+}
+
+export function resolveDeviceHash(visitorId: unknown, existingHash: string | null = null) {
+  const parsed = parseDeviceVisitorId(visitorId);
+  if (parsed) return hashDevice(parsed);
+  return existingHash;
+}
+
+async function sessionQuota(sessionId: string | null, ip: string | null = null, deviceHash: string | null = null): Promise<QuotaSnapshot> {
   if (!sessionId) return buildQuotaSnapshot("anonymous", 0);
   try {
     return await withClient(async (client) => {
       const session = await loadSession(client, sessionId);
-      const owned = session.user_id ? "user_id = $1" : "session_id = $1";
-      const owner = session.user_id ?? session.id;
-      const spent = await client.query<{ count: string }>(
-        `SELECT count(*) FROM halaldl_fetch.jobs WHERE ${owned} AND quota_spent = true AND COALESCE(confirmed_at, created_at) >= $2`,
-        [owner, startOfUtcDay()],
-      );
-      return buildQuotaSnapshot(session.tier, Number(spent.rows[0]?.count ?? 0));
+      const used = await spentDownloadsToday(client, session, ip, deviceHash);
+      return buildQuotaSnapshot(session.tier, used);
     });
   } catch {
     return buildQuotaSnapshot("anonymous", 0);
   }
 }
 
-export async function browserStatus(sessionId: string | null = null) {
-  const [health, quota] = await Promise.all([publicStatus(), sessionQuota(sessionId)]);
+export async function browserStatus(sessionId: string | null = null, ip: string | null = null, deviceHash: string | null = null) {
+  const [health, quota] = await Promise.all([publicStatus(), sessionQuota(sessionId, ip, deviceHash)]);
   return {
     available: health.accepting,
     workerConnected: health.workerConnected,
@@ -209,7 +240,15 @@ function assertRights(rights: boolean) {
   if (!rights) throw new FetchError(400, "rights", "Confirm that you have the right to save this media.");
 }
 
-export async function probeUrl(sessionId: string, rawUrl: string, rights: boolean, wantsPrivate: boolean, ip: string | null = null, onQueued?: () => void) {
+export async function probeUrl(
+  sessionId: string,
+  rawUrl: string,
+  rights: boolean,
+  wantsPrivate: boolean,
+  ip: string | null = null,
+  onQueued?: () => void,
+  deviceHash: string | null = null,
+) {
   assertPublicRequest(wantsPrivate);
   assertRights(rights);
   let queued = false;
@@ -254,15 +293,21 @@ export async function probeUrl(sessionId: string, rawUrl: string, rights: boolea
         [owner, ACTIVE],
       );
       if (Number(active.rows[0]?.count ?? 0) >= limits.activeUrls) {
-        throw new FetchError(429, "active_limit", "Finish the current link before starting another.");
+        throw new FetchError(
+          429,
+          "active_limit",
+          session.user_id
+            ? `You already have ${limits.activeUrls} links in progress. Finish one before starting another.`
+            : "Finish the current link before starting another. Sign in to run up to three at once.",
+        );
       }
 
       const id = randomUUID();
       await client.query(
         `INSERT INTO halaldl_fetch.jobs
-          (id, session_id, user_id, source_url, platform, kind, status, tier, private_job, rights_ack, client_hash, queued_at)
-         VALUES ($1,$2,$3,$4,$5,'probe','queued',$6,$7,true,$8,clock_timestamp())`,
-        [id, session.id, session.user_id, classified.href, classified.platform, session.tier, false, clientHash],
+          (id, session_id, user_id, source_url, platform, kind, status, tier, private_job, rights_ack, client_hash, device_hash, queued_at)
+         VALUES ($1,$2,$3,$4,$5,'probe','queued',$6,$7,true,$8,$9,clock_timestamp())`,
+        [id, session.id, session.user_id, classified.href, classified.platform, session.tier, false, clientHash, deviceHash],
       );
       const queue = await queueDetails(client, id);
       await client.query("COMMIT");
@@ -277,7 +322,14 @@ export async function probeUrl(sessionId: string, rawUrl: string, rights: boolea
   return result;
 }
 
-export async function confirmDownload(sessionId: string, jobId: string, formatId: string, onQueued?: () => void) {
+export async function confirmDownload(
+  sessionId: string,
+  jobId: string,
+  formatId: string,
+  onQueued?: () => void,
+  ip: string | null = null,
+  deviceHash: string | null = null,
+) {
   assertJobId(jobId);
   if (!storageConfigured()) throw new FetchError(503, "storage", "Downloads are paused. Try again later.");
   if (!/^[A-Za-z0-9._+-]+$/.test(formatId)) throw new FetchError(400, "format", "Choose one of the listed resolutions.");
@@ -307,13 +359,8 @@ export async function confirmDownload(sessionId: string, jobId: string, formatId
       const match = (row.formats ?? []).find((format) => format.formatId === formatId && format.selector);
       if (!match) throw new FetchError(400, "format", "Choose one of the listed resolutions.");
       const limits = TIER_LIMITS[session.tier];
-      const owned = session.user_id ? "user_id = $1" : "session_id = $1";
-      const owner = session.user_id ?? session.id;
-      const spent = await client.query<{ count: string }>(
-        `SELECT count(*) FROM halaldl_fetch.jobs WHERE ${owned} AND quota_spent = true AND COALESCE(confirmed_at, created_at) >= $2`,
-        [owner, startOfUtcDay()],
-      );
-      if (Number(spent.rows[0]?.count ?? 0) >= limits.dailyDownloads) {
+      const spent = await spentDownloadsToday(client, session, ip, deviceHash);
+      if (spent >= limits.dailyDownloads) {
         throw new FetchError(
           429,
           "daily_limit",
@@ -322,9 +369,17 @@ export async function confirmDownload(sessionId: string, jobId: string, formatId
       }
       await client.query(
         `UPDATE halaldl_fetch.jobs
-         SET kind = 'download', status = 'queued', choice = $2::jsonb, quota_spent = true, confirmed_at = now(), queued_at = clock_timestamp(), tier = $3, updated_at = now(), worker_id = NULL, lease_token = NULL, lease_expires_at = NULL, attempts = 0
+         SET kind = 'download', status = 'queued', choice = $2::jsonb, quota_spent = true, confirmed_at = now(), queued_at = clock_timestamp(), tier = $3,
+             client_hash = COALESCE(client_hash, $4), device_hash = COALESCE(device_hash, $5),
+             updated_at = now(), worker_id = NULL, lease_token = NULL, lease_expires_at = NULL, attempts = 0
          WHERE id = $1`,
-        [jobId, JSON.stringify(match), session.tier],
+        [
+          jobId,
+          JSON.stringify(match),
+          session.tier,
+          !session.user_id && ip ? hashClient(ip) : null,
+          !session.user_id ? deviceHash : null,
+        ],
       );
       const queue = await queueDetails(client, jobId);
       await client.query("COMMIT");

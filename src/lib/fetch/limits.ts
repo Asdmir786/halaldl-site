@@ -12,8 +12,8 @@ export type TierLimits = {
 
 export const TIER_LIMITS: Record<FetchTier, TierLimits> = {
   anonymous: {
-    dailyDownloads: 50,
-    dailyProbes: 100,
+    dailyDownloads: 15,
+    dailyProbes: 40,
     activeUrls: 1,
     maxHeight: 1080,
     maxSeconds: 10 * 60,
@@ -21,8 +21,8 @@ export const TIER_LIMITS: Record<FetchTier, TierLimits> = {
     maxCarouselItems: 10,
   },
   free: {
-    dailyDownloads: 75,
-    dailyProbes: 150,
+    dailyDownloads: 45,
+    dailyProbes: 100,
     activeUrls: 3,
     maxHeight: 2160,
     maxSeconds: 30 * 60,
@@ -63,6 +63,7 @@ export type QuotaSnapshot = {
   maxHeight: number;
   maxSeconds: number;
   maxBytes: number;
+  activeUrls: number;
 };
 
 export function buildQuotaSnapshot(tier: FetchTier, used: number, now = new Date()): QuotaSnapshot {
@@ -78,5 +79,6 @@ export function buildQuotaSnapshot(tier: FetchTier, used: number, now = new Date
     maxHeight: limits.maxHeight,
     maxSeconds: limits.maxSeconds,
     maxBytes: limits.maxBytes,
+    activeUrls: limits.activeUrls,
   };
 }

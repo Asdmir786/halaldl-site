@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createReadController, type ReadController } from "@/lib/fetch/read-controller";
+import { deviceVisitorId } from "@/lib/fetch/device-fingerprint";
 import { classifyFetchUrl } from "@/lib/fetch/url";
 import type { DeliveryMode, PublicFormat } from "@/lib/fetch/formats";
 import type { QuotaSnapshot } from "@/lib/fetch/limits";
@@ -60,6 +61,7 @@ export function useFetchJobs() {
   const refreshHistory = useCallback(async () => { await historyReader.current?.refresh(); }, []);
   useEffect(() => {
     alive.current = true;
+    void deviceVisitorId();
     const reader = createReadController({
       read: async signal => {
         const value = await request<{ jobs: Job[] }>("/api/fetch/history", {}, signal);
@@ -174,11 +176,12 @@ export function useFetchJobs() {
   async function probe() {
     await run("probe", async () => {
       const link = classifyFetchUrl(url).href;
+      const deviceId = await deviceVisitorId();
       if (!sessionPrepared.current) {
-        await request("/api/fetch/clearance", { method: "POST", ...json({ token }) });
+        await request("/api/fetch/clearance", { method: "POST", ...json({ token, deviceId }) });
         sessionPrepared.current = true;
       }
-      const result = await request<{ id: string; platform: string; queuePosition?: number }>("/api/fetch/probe", { method: "POST", ...json({ url: link, token, rights }) });
+      const result = await request<{ id: string; platform: string; queuePosition?: number }>("/api/fetch/probe", { method: "POST", ...json({ url: link, token, rights, deviceId }) });
       if (alive.current) queued(result, link);
     });
   }
@@ -186,7 +189,8 @@ export function useFetchJobs() {
     if (!job) return;
     const original = job;
     await run("confirm", async () => {
-      await request("/api/fetch/confirm", { method: "POST", ...json({ jobId: original.id, formatId, token }) });
+      const deviceId = await deviceVisitorId();
+      await request("/api/fetch/confirm", { method: "POST", ...json({ jobId: original.id, formatId, token, deviceId }) });
       if (alive.current && selected.current === original.id) { setJob({ ...original, kind: "download", status: "queued", formats: [], queuePosition: null }); setHealth(current => current ? { ...current, cleared: true } : current); }
     });
   }
@@ -219,6 +223,45 @@ export function useFetchJobs() {
       else window.location.assign(target.href);
     });
   }
+  async function share(entry: Job) {
+    const epoch = version.current;
+    await run("share", async () => {
+      classifyFetchUrl(entry.sourceUrl);
+      const result = await request<{ url: string }>(`/api/fetch/jobs/${entry.id}?preview=1`, { method: "POST" });
+      const target = new URL(result.url);
+      if (target.protocol !== "https:" || !target.hostname.endsWith(".r2.cloudflarestorage.com")) throw new Error("The share address could not be verified.");
+      if (!alive.current || epoch !== version.current) return;
+      if (selected.current === entry.id) setPreview({ id: entry.id, url: target.href });
+      const title = entry.title || "HalalDL save";
+      const text = "Saved with HalalDL";
+      const site = typeof window !== "undefined" ? `${window.location.origin}/fetch` : "https://halaldl.com/fetch";
+      const filename = `${(entry.title || "halaldl").replace(/[^\w.-]+/g, "_").slice(0, 48)}.${entry.extension || "bin"}`;
+      try {
+        const blob = await fetch(target.href).then((response) => {
+          if (!response.ok) throw new Error("share_fetch");
+          return response.blob();
+        });
+        const file = new File([blob], filename, { type: blob.type || "application/octet-stream" });
+        const payload: ShareData = { title, text, url: site, files: [file] };
+        if (typeof navigator.canShare === "function" && navigator.canShare(payload) && typeof navigator.share === "function") {
+          await navigator.share(payload);
+          return;
+        }
+      } catch {
+        /* Fall through to link share / clipboard. */
+      }
+      if (typeof navigator.share === "function") {
+        try {
+          await navigator.share({ title, text: `${text}\n${site}`, url: target.href });
+          return;
+        } catch (error) {
+          if (error instanceof DOMException && error.name === "AbortError") return;
+        }
+      }
+      await navigator.clipboard.writeText(target.href);
+      if (alive.current) setMessage("Preview link copied. It expires with the file.");
+    });
+  }
   return { url, rights, setRights, job, history, historyError, health, message, setMessage, connection, busy, formatId, setFormatId, token, reset, acceptToken, preview,
-    newLink, probe, confirm, cancel, restart, media, open };
+    newLink, probe, confirm, cancel, restart, media, share, open };
 }

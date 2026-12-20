@@ -78,7 +78,7 @@ export const FETCH_HUB_FAQS: FetchFaq[] = [
   {
     question: "How many links can I paste?",
     answer:
-      "Guests can confirm 50 saves a day, one at a time, up to 1080p, 10 minutes, and 200 MB. A Google sign-in raises that to 75 a day, three links at a time, up to 4K, 30 minutes, and 800 MB.",
+      "Guests can confirm 15 saves a day, one at a time, up to 1080p, 10 minutes, and 200 MB. A Google sign-in raises that to 45 a day, up to three links at a time, up to 4K, 30 minutes, and 800 MB.",
   },
   {
     question: "Which links work?",
@@ -102,7 +102,7 @@ export const FETCH_HUB_FAQS: FetchFaq[] = [
 ];
 
 export const FETCH_LIMIT_ROWS = [
-  ["Daily saves", "50", "75"],
+  ["Daily saves", "15", "45"],
   ["Links at once", "1", "3"],
   ["Quality", "1080p", "4K"],
   ["Length", "10 minutes", "30 minutes"],

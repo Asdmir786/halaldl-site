@@ -26,3 +26,15 @@ export function unsignValue(token: string) {
 export function hashClient(ip: string) {
   return createHmac("sha256", secret()).update(`fetch-source:${ip}`).digest("hex");
 }
+
+/** Stable HMAC of a browser device visitor id (FingerprintJS open-source). */
+export function hashDevice(visitorId: string) {
+  return createHmac("sha256", secret()).update(`fetch-device:${visitorId}`).digest("hex");
+}
+
+export function parseDeviceVisitorId(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const value = raw.trim().toLowerCase();
+  if (!/^[a-f0-9]{16,64}$/.test(value)) return null;
+  return value;
+}

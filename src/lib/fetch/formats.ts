@@ -6,11 +6,11 @@ export type WorkerFormat = {
   filesize?: number | null; filesize_approx?: number | null;
   vcodec?: string; acodec?: string; abr?: number; tbr?: number;
 };
-export type DeliveryMode = "video_audio" | "video_only" | "audio";
+export type DeliveryMode = "video_audio" | "video_only" | "audio" | "image" | "archive";
 export type DownloadVariant = {
   formatId: string; selector: string; label: string; ext: string;
   height: number | null; fps: number | null; filesize: number | null;
-  mediaType: "video" | "audio"; hasAudio: boolean; deliveryMode?: DeliveryMode;
+  mediaType: "video" | "audio" | "image" | "archive"; hasAudio: boolean; deliveryMode?: DeliveryMode;
 };
 export type PublicFormat = Omit<DownloadVariant, "selector">;
 
@@ -45,9 +45,9 @@ function instagramVariants(input: WorkerFormat[], tier: FetchTier): DownloadVari
         height: null,
         fps: null,
         filesize: size,
-        mediaType: "video",
-        hasAudio: true,
-        deliveryMode: "video_audio",
+        mediaType: "archive",
+        hasAudio: false,
+        deliveryMode: "archive",
       });
       continue;
     }
@@ -60,9 +60,9 @@ function instagramVariants(input: WorkerFormat[], tier: FetchTier): DownloadVari
         height: pictureEdge(f.width, f.height),
         fps: null,
         filesize: size,
-        mediaType: "video",
+        mediaType: "image",
         hasAudio: false,
-        deliveryMode: "video_only",
+        deliveryMode: "image",
       });
       continue;
     }
@@ -156,14 +156,28 @@ export function downloadVariants(input: WorkerFormat[], tier: FetchTier): Downlo
 
 export function publicFormat(f: DownloadVariant): PublicFormat {
   return { formatId: f.formatId, label: f.label, ext: f.ext, height: f.height, fps: f.fps, filesize: f.filesize, mediaType: f.mediaType, hasAudio: f.hasAudio,
-    deliveryMode: f.deliveryMode ?? (f.mediaType === "audio" ? "audio" : f.hasAudio ? "video_audio" : "video_only") };
+    deliveryMode: f.deliveryMode ?? (f.mediaType === "audio" ? "audio" : f.mediaType === "image" ? "image" : f.mediaType === "archive" ? "archive" : f.hasAudio ? "video_audio" : "video_only") };
 }
 
 export function safeThumbnail(raw: unknown): string | null {
   if (typeof raw !== "string" || raw.length > 2048) return null;
   try {
     const u = new URL(raw);
-    const domains = ["ytimg.com", "cdninstagram.com", "fbcdn.net", "tiktokcdn.com", "tiktokcdn-us.com", "vimeocdn.com", "redd.it", "sndcdn.com", "dmcdn.net", "twimg.com"];
+    const domains = [
+      "ytimg.com",
+      "cdninstagram.com",
+      "fbcdn.net",
+      "instagram.com",
+      "tiktokcdn.com",
+      "tiktokcdn-us.com",
+      "vimeocdn.com",
+      "redd.it",
+      "sndcdn.com",
+      "dmcdn.net",
+      "twimg.com",
+      "downloadgram.app",
+      "downloadgram.org",
+    ];
     return u.protocol === "https:" && !u.username && !u.password && !u.port && domains.some(d => u.hostname === d || u.hostname.endsWith(`.${d}`)) ? u.href : null;
   } catch { return null; }
 }

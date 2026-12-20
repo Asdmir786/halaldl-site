@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -34,12 +35,50 @@ func (p *Processor) processInstagram(ctx context.Context, j Job, dir string) (Re
 		return result, errors.New("too_many_items")
 	}
 	if j.Kind == "probe" {
-		return p.instagramProbe(resolved)
+		return p.instagramProbe(ctx, resolved)
 	}
 	return p.instagramDownload(ctx, j, dir, resolved)
 }
 
-func (p *Processor) instagramProbe(resolved instagramResolveResult) (Result, error) {
+func mediaURL(item instagramMediaItem) string {
+	if item.SourceURL != "" {
+		return item.SourceURL
+	}
+	return item.DownloadURL
+}
+
+func headMediaMeta(ctx context.Context, proxyURL, mediaURL string) (size int64, contentType string) {
+	if !strings.HasPrefix(strings.ToLower(mediaURL), "https://") {
+		return 0, ""
+	}
+	client, err := proxyHTTPClient(proxyURL, 12*time.Second)
+	if err != nil {
+		return 0, ""
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodHead, mediaURL, nil)
+	if err != nil {
+		return 0, ""
+	}
+	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
+	req.Header.Set("Referer", "https://www.instagram.com/")
+	resp, err := client.Do(req)
+	if err != nil {
+		return 0, ""
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return 0, ""
+	}
+	contentType = strings.ToLower(strings.TrimSpace(resp.Header.Get("Content-Type")))
+	if cl := strings.TrimSpace(resp.Header.Get("Content-Length")); cl != "" {
+		if n, e := strconv.ParseInt(cl, 10, 64); e == nil && n > 0 {
+			return n, contentType
+		}
+	}
+	return 0, contentType
+}
+
+func (p *Processor) instagramProbe(ctx context.Context, resolved instagramResolveResult) (Result, error) {
 	result := Result{ID: "", WorkerID: "", LeaseToken: ""}
 	title := "Instagram @" + resolved.Shortcode
 	if resolved.Kind == "carousel" {
@@ -51,10 +90,22 @@ func (p *Processor) instagramProbe(resolved instagramResolveResult) (Result, err
 			thumb = item.ThumbnailURL
 			break
 		}
+		if item.Type == "image" {
+			if u := mediaURL(item); u != "" {
+				thumb = u
+				break
+			}
+		}
 	}
 	formats := make([]map[string]any, 0, 2)
 	if len(resolved.Items) > 1 {
-		formats = append(formats, map[string]any{
+		var total int64
+		for _, item := range resolved.Items {
+			if size, _ := headMediaMeta(ctx, p.ProxyURL, mediaURL(item)); size > 0 {
+				total += size
+			}
+		}
+		row := map[string]any{
 			"format_id": "igzip",
 			"ext":       "zip",
 			"width":     1080,
@@ -62,12 +113,26 @@ func (p *Processor) instagramProbe(resolved instagramResolveResult) (Result, err
 			"vcodec":    "igzip",
 			"acodec":    "none",
 			"tbr":       1,
-		})
+		}
+		if total > 0 {
+			row["filesize"] = total
+		}
+		formats = append(formats, row)
 	} else {
 		item := resolved.Items[0]
 		ext := extensionForItem(item)
+		size, contentType := headMediaMeta(ctx, p.ProxyURL, mediaURL(item))
+		if strings.Contains(contentType, "png") {
+			ext = "png"
+		} else if strings.Contains(contentType, "webp") {
+			ext = "webp"
+		} else if strings.Contains(contentType, "gif") {
+			ext = "gif"
+		} else if strings.Contains(contentType, "jpeg") || strings.Contains(contentType, "jpg") {
+			ext = "jpg"
+		}
 		if item.Type == "video" {
-			formats = append(formats, map[string]any{
+			row := map[string]any{
 				"format_id": "igvid",
 				"ext":       ext,
 				"width":     1080,
@@ -75,9 +140,13 @@ func (p *Processor) instagramProbe(resolved instagramResolveResult) (Result, err
 				"vcodec":    "avc1",
 				"acodec":    "mp4a.40.2",
 				"tbr":       1,
-			})
+			}
+			if size > 0 {
+				row["filesize"] = size
+			}
+			formats = append(formats, row)
 		} else {
-			formats = append(formats, map[string]any{
+			row := map[string]any{
 				"format_id": "igimg",
 				"ext":       ext,
 				"width":     1080,
@@ -85,7 +154,14 @@ func (p *Processor) instagramProbe(resolved instagramResolveResult) (Result, err
 				"vcodec":    "igimg",
 				"acodec":    "none",
 				"tbr":       1,
-			})
+			}
+			if size > 0 {
+				row["filesize"] = size
+			}
+			formats = append(formats, row)
+			if thumb == "" {
+				thumb = mediaURL(item)
+			}
 		}
 	}
 	result.OK = true

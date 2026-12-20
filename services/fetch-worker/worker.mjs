@@ -46,8 +46,21 @@ export function validateJob(job) {
   if (!Number.isInteger(job.maxBytes) || job.maxBytes < 1 || job.maxBytes > MAX_BYTES || !Number.isFinite(job.maxSeconds) || job.maxSeconds > 1800 || job.maxSeconds < 1) throw new Error("unsupported");
   if (!Number.isInteger(job.maxHeight) || job.maxHeight < 1 || job.maxHeight > 2160) throw new Error("unsupported");
   if (!["probe", "download"].includes(job.kind)) throw new Error("unsupported");
-  if (job.kind === "download" && (!/^[A-Za-z0-9][A-Za-z0-9._-]*(?:\+[A-Za-z0-9][A-Za-z0-9._-]*)?$/.test(job.formatSelector ?? "") || !MEDIA_EXTENSIONS.includes(job.extension) || !["video", "audio"].includes(job.mediaType))) throw new Error("unsupported");
-  if (job.deliveryMode != null && (!["video_audio", "video_only", "audio"].includes(job.deliveryMode) || (job.deliveryMode === "audio") !== (job.mediaType === "audio"))) throw new Error("unsupported");
+  const imageExt = ["jpg", "jpeg", "png", "webp", "gif"].includes(job.extension);
+  if (job.kind === "download") {
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*(?:\+[A-Za-z0-9][A-Za-z0-9._-]*)?$/.test(job.formatSelector ?? "") || !MEDIA_EXTENSIONS.includes(job.extension)) throw new Error("unsupported");
+    if (job.extension === "zip") {
+      if (job.mediaType !== "archive" || job.deliveryMode !== "archive") throw new Error("unsupported");
+    } else if (imageExt) {
+      if (job.mediaType !== "image" || job.deliveryMode !== "image") throw new Error("unsupported");
+    } else if (!["video", "audio"].includes(job.mediaType)) {
+      throw new Error("unsupported");
+    } else if (job.deliveryMode != null && (!["video_audio", "video_only", "audio"].includes(job.deliveryMode) || (job.deliveryMode === "audio") !== (job.mediaType === "audio"))) {
+      throw new Error("unsupported");
+    }
+  } else if (job.deliveryMode != null && !["video_audio", "video_only", "audio", "image", "archive"].includes(job.deliveryMode)) {
+    throw new Error("unsupported");
+  }
   return job;
 }
 

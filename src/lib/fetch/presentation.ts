@@ -20,10 +20,10 @@ export function jobPresentation(status: string, available: boolean, queuePositio
     return { label: "Preparing file", detail: "Saving a temporary copy you can download…", moving: true };
   }
   if (status === "waiting_choice") {
-    return { label: "Choose a file", detail: "Pick format and quality, then prepare the download.", moving: false };
+    return { label: "Choose a file", detail: "Pick the file you want, then prepare the download.", moving: false };
   }
   if (status === "ready") {
-    return { label: "Ready", detail: "Preview or download. Cloud files expire after six hours.", moving: false };
+    return { label: "Ready", detail: "Preview, share, or download. Cloud files expire after six hours.", moving: false };
   }
   if (status === "cancelled") {
     return { label: "Cancelled", detail: "You can retry this link or start another.", moving: false };
