@@ -317,7 +317,7 @@ export async function confirmDownload(sessionId: string, jobId: string, formatId
         throw new FetchError(
           429,
           "daily_limit",
-          `Today's download limit is used up (${limits.dailyDownloads}/${limits.dailyDownloads}). It resets at the next UTC midnight${session.user_id ? "" : ", or sign in for a higher daily allowance"}.`,
+          `You've used today's online downloads (${limits.dailyDownloads}/${limits.dailyDownloads}). The count resets at the next UTC midnight${session.user_id ? "" : ", or sign in for a higher daily limit"}.`,
         );
       }
       await client.query(

@@ -51,7 +51,7 @@ with sync_playwright() as p:
                 page.goto(origin + "/fetch", wait_until="domcontentloaded", timeout=120000)
                 expect(page.get_by_label("Public video link", exact=True)).to_be_visible(timeout=60000)
                 expect(page.get_by_role("list", name="Progress")).to_have_count(0)
-                expect(page.get_by_text("50 of 50 cloud prepares left today", exact=False)).to_be_visible()
+                expect(page.get_by_text("50 of 50 online downloads left today", exact=False)).to_be_visible()
                 if state in ("idle", "offline"):
                     page.get_by_label("Public video link", exact=True).fill("https://vimeo.com/1084537")
                     page.get_by_role("checkbox").check()

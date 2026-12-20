@@ -77,7 +77,7 @@ function LimitsTable() {
         Limits
       </h2>
       <p className="mt-3 max-w-2xl text-base leading-relaxed text-ink-soft text-pretty">
-        Guest limits apply with no account. A Google sign-in on the{" "}
+        Guest limits apply with no account. A free Google sign-in on the{" "}
         <Link href="/account" className={`font-semibold text-ink underline underline-offset-2 ${focus}`}>
           account page
         </Link>{" "}

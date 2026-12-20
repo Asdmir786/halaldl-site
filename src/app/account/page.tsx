@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: { absolute: "Account — HalalDL web fetch" },
-  description: "Sign in with Google for higher public-download limits.",
+  description: "Sign in with Google for a free HalalDL account and higher online download limits.",
   alternates: { canonical: "/account" },
   robots: { index: false, follow: true, googleBot: { index: false, follow: true } },
 };
@@ -30,13 +30,17 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const resetLabel = new Date(quota.resetsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 
   return (
-    <ToolPageShell currentPage="account" title="Account" lede="Google sign-in raises the public limit to 75 downloads a day, three active links, and up to 4K within the file-size limit.">
+    <ToolPageShell
+      currentPage="account"
+      title="Account"
+      lede="A free Google sign-in bumps you to 75 online downloads a day, three links at once, and up to 4K within the file-size limit."
+    >
       {params.error ? <p className="mb-4 text-sm font-medium text-coral-strong">Sign-in did not finish. Try again.</p> : null}
       <div className="mb-6 rounded-2xl border border-line bg-paper/60 px-4 py-3 text-sm text-ink-soft">
         <p>
           <span className="font-semibold text-ink">{quota.signedIn ? "Signed in" : "Guest"}</span>
           {" · "}
-          <span className="text-ink">{quota.remaining}</span> of {quota.dailyLimit} cloud prepares left today
+          <span className="text-ink">{quota.remaining}</span> of {quota.dailyLimit} online downloads left today
         </p>
         <p className="mt-1 text-xs text-ink-muted">
           Up to {quota.maxHeight}p · {Math.round(quota.maxSeconds / 60)} min · {mb(quota.maxBytes)} · resets {resetLabel} UTC
@@ -53,7 +57,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             </button>
           </form>
           <p className="text-sm text-ink-soft">
-            Your free account is ready for public links. Prefer YouTube on your PC? Use the{" "}
+            You’re set for public links in the browser. Prefer YouTube on your PC? Use the{" "}
             <Link href="/download" className="font-semibold text-ink underline underline-offset-2">
               Windows app
             </Link>
@@ -66,7 +70,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             Continue with Google
           </a>
           <p className="text-sm text-ink-soft">
-            Guests get 50 cloud prepares a day. Sign in for 75/day, three active links, and up to 4K. YouTube often works better in the{" "}
+            Right now sign-in is Google only — Apple, GitHub, and email login are not wired up yet. Guests get 50 online downloads a day; Google unlocks 75 a day, three active links, and up to 4K. YouTube often works better in the{" "}
             <Link href="/download" className="font-semibold text-ink underline underline-offset-2">
               Windows app
             </Link>

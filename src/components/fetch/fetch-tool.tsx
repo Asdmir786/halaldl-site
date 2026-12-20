@@ -31,7 +31,7 @@ const ERRORS: Record<string, string> = {
   no_audio: "This link has no playable audio.",
   failed: "The download could not finish. You can retry this link.",
   unsupported: "This type of link is not supported.",
-  daily_limit: "Today’s cloud download allowance is used up. It resets at the next UTC midnight.",
+  daily_limit: "You’ve used today’s online downloads. The count resets at the next UTC midnight.",
 };
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mint-strong";
 const primary = `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-paper hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-45 ${focus}`;
@@ -51,7 +51,7 @@ function QuotaStrip({ quota }: { quota?: QuotaSnapshot }) {
       <p>
         <span className="font-semibold text-ink">{quota.signedIn ? "Signed in" : "Guest"}</span>
         {" · "}
-        <span className="text-ink">{quota.remaining}</span> of {quota.dailyLimit} cloud prepares left today
+        <span className="text-ink">{quota.remaining}</span> of {quota.dailyLimit} online downloads left today
         {" · "}up to {quota.maxHeight}p · {Math.round(quota.maxSeconds / 60)} min · {mb(quota.maxBytes)}
       </p>
       <p className="text-ink-muted">
@@ -60,7 +60,7 @@ function QuotaStrip({ quota }: { quota?: QuotaSnapshot }) {
           <>
             {" · "}
             <Link href="/account" className={`font-semibold text-ink underline underline-offset-2 ${focus}`}>
-              Sign in for 75/day
+              Sign in for 75 a day
             </Link>
           </>
         ) : null}
@@ -299,7 +299,7 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
           ) : null}
           {quotaEmpty ? (
             <p role="status" className="rounded-xl border border-coral-strong/40 bg-coral px-4 py-3 text-sm text-ink">
-              Today’s cloud prepare allowance is used up. It resets at the next UTC midnight
+              You’ve used today’s online downloads. The count resets at the next UTC midnight
               {health?.quota?.signedIn ? "." : (
                 <>
                   {" — or "}
@@ -331,7 +331,7 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
           })}
         </nav>
         <p className="mt-3 text-xs leading-relaxed text-ink-muted">
-          No install · Files kept 6 hours · Allowance shown above · YouTube often better in the{" "}
+          No install · Files kept for 6 hours · Daily limit shown above · YouTube often works better in the{" "}
           <Link href="/download" className={`underline underline-offset-2 ${focus}`}>
             Windows app
           </Link>
