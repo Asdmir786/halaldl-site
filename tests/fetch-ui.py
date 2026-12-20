@@ -44,12 +44,14 @@ with sync_playwright() as p:
                 errors = []
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 data = {"available": state not in ("offline", "paused"), "workerConnected": state not in ("offline", "paused"), "canDownload": state not in ("offline", "paused", "preparation_paused"), "cleared": True, "jobId": None if state in ("idle", "offline") else job_id,
-                        "reason": "offline" if state in ("offline", "paused") else "ok", "message": "The download service is offline. Please try again shortly.", "supportedPlatforms": ["vimeo"]}
+                        "reason": "offline" if state in ("offline", "paused") else "ok", "message": "The download service is offline. Please try again shortly.", "supportedPlatforms": ["vimeo"],
+                        "quota": {"tier": "anonymous", "signedIn": False, "dailyLimit": 50, "used": 0, "remaining": 50, "resetsAt": "2099-01-02T00:00:00.000Z", "maxHeight": 1080, "maxSeconds": 600, "maxBytes": 209715200}}
                 page.route("**/api/fetch/status", lambda route: route.fulfill(json=data))
                 page.route("**/api/fetch/jobs/*", lambda route: route.fulfill(json=fixture("downloading" if state == "paused" else "waiting_choice" if state == "preparation_paused" else state)))
                 page.goto(origin + "/fetch", wait_until="domcontentloaded", timeout=120000)
                 expect(page.get_by_label("Public video link", exact=True)).to_be_visible(timeout=60000)
                 expect(page.get_by_role("list", name="Progress")).to_have_count(0)
+                expect(page.get_by_text("50 of 50 cloud prepares left today", exact=False)).to_be_visible()
                 if state in ("idle", "offline"):
                     page.get_by_label("Public video link", exact=True).fill("https://vimeo.com/1084537")
                     page.get_by_role("checkbox").check()
@@ -59,7 +61,7 @@ with sync_playwright() as p:
                     else:
                         expect(page.get_by_role("button", name="Download", exact=True)).to_be_enabled()
                 else:
-                    label = {"queued": "Queued · #1", "probing": "Working", "waiting_choice": "Choose a file", "ready": "Done", "failed": "Couldn’t finish", "paused": "Paused", "preparation_paused":"Choose a file"}[state]
+                    label = {"queued": "In queue · #1", "probing": "Checking link", "waiting_choice": "Choose a file", "ready": "Ready", "failed": "Couldn’t finish", "paused": "Paused", "preparation_paused":"Choose a file"}[state]
                     expect(page.get_by_text(label, exact=True)).to_be_visible(timeout=30000)
                 if state=="preparation_paused":
                     expect(page.get_by_role("button",name="Prepare download",exact=True)).to_be_disabled()
@@ -95,7 +97,7 @@ with sync_playwright() as p:
     expect(page.get_by_role("checkbox")).to_be_checked()
     context.close()
 
-    # The worker dropping offline must replace Working with Paused automatically.
+    # The worker dropping offline must replace Preparing file with Paused automatically.
     context = browser.new_context(viewport={"width": 390, "height": 844})
     context.route("**/api/fetch/clearance", lambda route: route.fulfill(json={"ok": True}))
     context.route("**/api/fetch/history", lambda route: route.fulfill(json={"jobs": []}))
@@ -105,13 +107,13 @@ with sync_playwright() as p:
     page.route("**/api/fetch/status", lambda route: route.fulfill(json=health))
     page.route("**/api/fetch/jobs/*", lambda route: route.fulfill(json=fixture("downloading")))
     page.goto(origin + "/fetch", wait_until="domcontentloaded")
-    expect(page.get_by_text("Working", exact=True)).to_be_visible()
+    expect(page.get_by_text("Preparing file", exact=True)).to_be_visible()
     health["available"] = False
     health["workerConnected"] = False
     expect(page.get_by_text("Paused", exact=True)).to_be_visible(timeout=15000)
     health["available"] = True
     health["workerConnected"] = True
-    expect(page.get_by_text("Working", exact=True)).to_be_visible(timeout=15000)
+    expect(page.get_by_text("Preparing file", exact=True)).to_be_visible(timeout=15000)
     context.close()
     # A saved job discovered after a lost submission response must be restored.
     context = browser.new_context(viewport={"width": 390, "height": 844})
@@ -130,7 +132,7 @@ with sync_playwright() as p:
     page.get_by_label("Public video link", exact=True).fill("https://vimeo.com/1084537")
     page.get_by_role("checkbox").check()
     page.get_by_role("button", name="Download", exact=True).click()
-    expect(page.get_by_text("Queued · #1", exact=True)).to_be_visible(timeout=15000)
+    expect(page.get_by_text("In queue · #1", exact=True)).to_be_visible(timeout=15000)
     context.close()
     browser.close()
 

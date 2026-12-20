@@ -4,9 +4,9 @@ import { browserStatus, sessionJobId } from "@/lib/fetch/service";
 
 export async function GET() {
   try {
-    const [status, sessionId, cleared] = await Promise.all([
-      browserStatus(),
-      readSignedCookie(SESSION_COOKIE),
+    const sessionId = await readSignedCookie(SESSION_COOKIE);
+    const [status, cleared] = await Promise.all([
+      browserStatus(sessionId),
       hasClearance(),
     ]);
     return NextResponse.json({ ...status, cleared, jobId: await sessionJobId(sessionId) });

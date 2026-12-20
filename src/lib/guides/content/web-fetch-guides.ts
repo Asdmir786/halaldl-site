@@ -27,14 +27,14 @@ export const youtubeFetchArticle: GuideArticle = {
   slug: "save-public-youtube-video",
   faqs: [
     { question: "Can I paste a playlist?", answer: "No. Paste the watch link, the Shorts link, or the youtu.be link for one video. A playlist or channel URL is refused." },
-    { question: "Can I try YouTube in the web tool?", answer: "Yes. Paste one public video link. YouTube may have download or verification issues, so a request may not finish. Try again later or use the Windows app." },
+    { question: "Can I try YouTube in the web tool?", answer: "Yes, but YouTube often blocks cloud downloads with a bot check. If that happens, use the Windows app for a local save—it usually handles YouTube better." },
   ],
   blocks: [
-    { type: "paragraph", text: "Paste one public YouTube video link into /fetch. Some videos may have download or verification issues. If the request fails, try again later or use the Windows app. Only save media you have permission to download." },
+    { type: "paragraph", text: "Paste one public YouTube video link into /fetch. Cloud YouTube often hits a source bot check, so the request may not finish. If it fails, use the Windows app for a local save. Only save media you have permission to download." },
     { type: "heading", level: 2, id: "copy", text: "Copy the single video" },
     { type: "list", items: ["On a normal video, the link contains watch?v=.", "On a Short, the link contains /shorts/.", "A youtu.be link is also one video.", "If the link is /playlist or a channel page, it will be refused."] },
     { type: "heading", level: 2, id: "save", text: "Save it" },
-    { type: "paragraph", text: "Paste the public link into the YouTube downloader, confirm that you have the right to save it, and choose a quality. The Windows app is another option if the web request has issues." },
+    { type: "paragraph", text: "Paste the public link into the YouTube downloader, confirm that you have the right to save it, and choose a quality. Prefer the Windows app when cloud YouTube fails a bot check." },
     { type: "cta", cta: youtubeCta },
   ],
 };

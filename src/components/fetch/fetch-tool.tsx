@@ -4,12 +4,13 @@ import Link from "next/link";
 import Image from "next/image";
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, ClipboardPaste, Download, Link2, LoaderCircle, Play, X, AlertCircle, Clock3 } from "lucide-react";
+import { ArrowRight, Check, ClipboardPaste, Download, Link2, LoaderCircle, Play, X, AlertCircle, Clock3, MonitorDown } from "lucide-react";
 import { TurnstileField } from "./turnstile-field";
 import { activeJob, useFetchJobs, type Job } from "./use-fetch-jobs";
 import { jobPresentation } from "@/lib/fetch/presentation";
 import { FETCH_SITES, SITE_DISPLAY_NAMES, type FetchSite } from "@/lib/fetch/sites";
 import type { DeliveryMode, PublicFormat } from "@/lib/fetch/formats";
+import type { QuotaSnapshot } from "@/lib/fetch/limits";
 
 const MODES: { value: DeliveryMode; label: string }[] = [
   { value: "video_audio", label: "Video + audio" },
@@ -25,11 +26,12 @@ const ERRORS: Record<string, string> = {
   too_many_items: "Choose one video. Collections and carousels are not supported.",
   no_format: "No playable file fits the current limits.",
   expired: "This file has expired. Recheck the link to prepare a new file.",
-  blocked: "The source refused this download. Try again later.",
-  source_challenge: "The source requires verification. Try again later, or use the Windows app.",
+  blocked: "The source refused this cloud download. Try again later, or use the Windows app for a local save.",
+  source_challenge: "YouTube blocked this cloud request (bot check). The Windows app usually works better for YouTube.",
   no_audio: "This link has no playable audio.",
   failed: "The download could not finish. You can retry this link.",
   unsupported: "This type of link is not supported.",
+  daily_limit: "Today’s cloud download allowance is used up. It resets at the next UTC midnight.",
 };
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mint-strong";
 const primary = `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-paper hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-45 ${focus}`;
@@ -37,6 +39,35 @@ const secondary = `inline-flex min-h-11 items-center justify-center gap-2 rounde
 const size = (bytes?: number | null) => (bytes ? `${(bytes / 1048576).toFixed(1)} MB` : "Size not provided");
 const duration = (s: number | null) => (s == null ? "" : `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, "0")}`);
 const siteName = (platform: string) => SITE_DISPLAY_NAMES[platform] ?? "Link";
+const mb = (bytes: number) => `${Math.round(bytes / 1048576)} MB`;
+function youtubeChallenge(job: Job | null) {
+  return !!job && job.platform === "youtube" && (job.errorCode === "source_challenge" || job.errorCode === "blocked");
+}
+function QuotaStrip({ quota }: { quota?: QuotaSnapshot }) {
+  if (!quota) return null;
+  const resetLabel = new Date(quota.resetsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper/60 px-3 py-2.5 text-xs text-ink-soft" role="status" aria-live="polite">
+      <p>
+        <span className="font-semibold text-ink">{quota.signedIn ? "Signed in" : "Guest"}</span>
+        {" · "}
+        <span className="text-ink">{quota.remaining}</span> of {quota.dailyLimit} cloud prepares left today
+        {" · "}up to {quota.maxHeight}p · {Math.round(quota.maxSeconds / 60)} min · {mb(quota.maxBytes)}
+      </p>
+      <p className="text-ink-muted">
+        Resets {resetLabel} UTC
+        {!quota.signedIn ? (
+          <>
+            {" · "}
+            <Link href="/account" className={`font-semibold text-ink underline underline-offset-2 ${focus}`}>
+              Sign in for 75/day
+            </Link>
+          </>
+        ) : null}
+      </p>
+    </div>
+  );
+}
 
 function stepIndex(job: Job) {
   if (job.ready || job.status === "ready") return 3;
@@ -168,6 +199,9 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
   const wantCheck = urlFocused || !!f.url.trim();
   const showTurnstile = !!siteKey && !!health?.available && !health.cleared && wantCheck;
   const listed = job?.formats.filter((format) => modeOf(format) === mode) ?? [];
+  const showYoutubeBridge = youtubeChallenge(job);
+  const lookingYoutube = site?.slug === "youtube" || /youtube\.com|youtu\.be/i.test(f.url) || job?.platform === "youtube";
+  const quotaEmpty = (health?.quota?.remaining ?? 1) <= 0;
   async function paste() {
     try {
       f.newLink((await navigator.clipboard.readText()).slice(0, 2048));
@@ -184,6 +218,7 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
 
   return (
     <div className="mt-8">
+      <QuotaStrip quota={health?.quota} />
       {showTurnstile ? <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" /> : null}
       <div className="fetch-panel rounded-[1.6rem] p-5 sm:p-6">
         <form
@@ -203,7 +238,7 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
                 ref={input}
                 id="fetch-url"
                 aria-invalid={f.message.startsWith("Two links") || undefined}
-                aria-describedby={f.message ? "fetch-message" : undefined}
+                aria-describedby={f.message ? "fetch-message" : lookingYoutube ? "fetch-youtube-hint" : undefined}
                 type="url"
                 inputMode="url"
                 autoComplete="off"
@@ -231,12 +266,21 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
               ) : null}
             </div>
             {!job ? (
-              <button type="submit" disabled={!!busy || !f.rights || !f.url.trim() || !available || !cleared} className={`${primary} w-full sm:w-auto sm:min-w-36`}>
+              <button type="submit" disabled={!!busy || !f.rights || !f.url.trim() || !available || !cleared || quotaEmpty} className={`${primary} w-full sm:w-auto sm:min-w-36`}>
                 {busy === "probe" ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download className="size-4" aria-hidden="true" />}
                 {busy === "probe" ? "Checking…" : "Download"}
               </button>
             ) : null}
           </div>
+          {lookingYoutube && !job ? (
+            <p id="fetch-youtube-hint" className="text-xs leading-relaxed text-ink-soft">
+              YouTube often blocks cloud downloads. You can still try here; if it fails, use the{" "}
+              <Link href="/download" className={`font-semibold text-ink underline underline-offset-2 ${focus}`}>
+                Windows app
+              </Link>{" "}
+              for a local save.
+            </p>
+          ) : null}
           {!job ? (
             <label className="flex items-start gap-2.5 text-xs leading-relaxed text-ink-soft">
               <input type="checkbox" required checked={f.rights} onChange={(e) => f.setRights(e.target.checked)} className="mt-0.5 size-4 accent-mint-strong" />
@@ -251,6 +295,20 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
           {health && !health.available ? (
             <p role="status" className="rounded-xl border border-line-strong bg-paper px-4 py-3 text-sm leading-relaxed text-ink">
               {health.message ?? "The download service is unavailable. We’ll check again automatically."}
+            </p>
+          ) : null}
+          {quotaEmpty ? (
+            <p role="status" className="rounded-xl border border-coral-strong/40 bg-coral px-4 py-3 text-sm text-ink">
+              Today’s cloud prepare allowance is used up. It resets at the next UTC midnight
+              {health?.quota?.signedIn ? "." : (
+                <>
+                  {" — or "}
+                  <Link href="/account" className={`font-semibold underline underline-offset-2 ${focus}`}>
+                    sign in
+                  </Link>{" "}
+                  for a higher daily limit.
+                </>
+              )}
             </p>
           ) : null}
           {showTurnstile ? <TurnstileField siteKey={siteKey} resetKey={f.reset} onToken={f.acceptToken} /> : null}
@@ -272,7 +330,12 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
             );
           })}
         </nav>
-        <p className="mt-3 text-xs leading-relaxed text-ink-muted">No install · Files kept 6 hours · Guest: 50 a day</p>
+        <p className="mt-3 text-xs leading-relaxed text-ink-muted">
+          No install · Files kept 6 hours · Allowance shown above · YouTube often better in the{" "}
+          <Link href="/download" className={`underline underline-offset-2 ${focus}`}>
+            Windows app
+          </Link>
+        </p>
         {f.message ? (
           <p id="fetch-message" role="alert" className="mt-4 rounded-lg border border-coral-strong/40 bg-coral px-3 py-2 text-sm text-ink">
             {f.message}
@@ -297,6 +360,20 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
               {errorText ? (
                 <div role="alert" className="mt-4 rounded-xl border border-coral-strong/40 bg-coral px-4 py-3">
                   <p className="text-sm text-ink">{errorText}</p>
+                </div>
+              ) : null}
+              {showYoutubeBridge ? (
+                <div className="mt-4 grid gap-2 rounded-xl border border-line-strong bg-paper px-4 py-3">
+                  <p className="text-sm text-ink">Cloud YouTube hit a source bot check. HalalDL for Windows downloads on your PC with yt-dlp and usually handles YouTube better.</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Link href="/download" className={primary}>
+                      <MonitorDown className="size-4" aria-hidden="true" />
+                      Get Windows HalalDL
+                    </Link>
+                    <button type="button" disabled={!canRestart} onClick={() => void f.restart(job, "retry")} className={secondary}>
+                      Retry in cloud
+                    </button>
+                  </div>
                 </div>
               ) : null}
               {job.status === "waiting_choice" ? (
@@ -364,7 +441,7 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
                       })}
                     </ul>
                   </fieldset>
-                  <button type="submit" disabled={!!busy || !canRestart || !health?.canDownload || !f.formatId} className={`${primary} w-full sm:w-auto`}>
+                  <button type="submit" disabled={!!busy || !canRestart || !health?.canDownload || !f.formatId || quotaEmpty} className={`${primary} w-full sm:w-auto`}>
                     {busy === "confirm" ? "Starting…" : "Prepare download"}
                     <ArrowRight className="size-4" aria-hidden="true" />
                   </button>

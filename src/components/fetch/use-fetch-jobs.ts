@@ -4,11 +4,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createReadController, type ReadController } from "@/lib/fetch/read-controller";
 import { classifyFetchUrl } from "@/lib/fetch/url";
 import type { DeliveryMode, PublicFormat } from "@/lib/fetch/formats";
+import type { QuotaSnapshot } from "@/lib/fetch/limits";
 
 export type Job = { id: string; kind?: string; status: string; platform: string; errorCode: string | null; formats: PublicFormat[]; ready: boolean;
   title: string | null; thumbnail: string | null; duration: number | null; deliveryMode?: DeliveryMode | null; bytes?: number; queuePosition?: number | null;
   expiresAt: string | null; extension: string | null; sourceUrl: string; createdAt?: string; quality?: string };
-type Health = { available: boolean; workerConnected?: boolean; canDownload?: boolean; message?: string; cleared?: boolean; jobId?: string | null; supportedPlatforms?: string[] };
+type Health = {
+  available: boolean;
+  workerConnected?: boolean;
+  canDownload?: boolean;
+  message?: string;
+  cleared?: boolean;
+  jobId?: string | null;
+  supportedPlatforms?: string[];
+  quota?: QuotaSnapshot;
+};
 export const activeJob = (job: Job | null) => !!job && ["queued", "probing", "waiting_choice", "downloading"].includes(job.status);
 const SAVED = "halaldl.current-job";
 function remember(id: string | null) { try { if (id) localStorage.setItem(SAVED, id); else localStorage.removeItem(SAVED); } catch {} }
@@ -140,7 +150,13 @@ export function useFetchJobs() {
       return false;
     } finally {
       locked.current = false;
-      if (alive.current) { setBusy(null); setToken(""); setReset(v => v + 1); void refreshHistory(); }
+      if (alive.current) {
+        setBusy(null);
+        setToken("");
+        setReset(v => v + 1);
+        void refreshHistory();
+        if (["confirm", "probe", "retry", "change_quality"].includes(action)) void statusReader.current?.refresh();
+      }
     }
   }
   async function open(entry: Job) {

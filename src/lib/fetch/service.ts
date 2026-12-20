@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { assertJobId, assertPublicRequest, effectiveTier, hostedPlatforms, ownsJob } from "./policy";
 import { withClient } from "@/lib/fetch/db";
 import { FetchError } from "@/lib/fetch/http";
-import { SERVER_LIMITS, TIER_LIMITS, startOfUtcDay, type FetchTier } from "@/lib/fetch/limits";
+import { SERVER_LIMITS, TIER_LIMITS, buildQuotaSnapshot, startOfUtcDay, type FetchTier, type QuotaSnapshot } from "@/lib/fetch/limits";
 import { deleteMediaObject, presignDownload, storageConfigured } from "@/lib/fetch/storage";
 import { classifyFetchUrl, type FetchPlatform } from "@/lib/fetch/url";
 
@@ -144,9 +144,36 @@ export async function publicStatus() {
   }
 }
 
-export async function browserStatus() {
-  const health = await publicStatus();
-  return { available: health.accepting, workerConnected: health.workerConnected, canDownload: "downloadAvailable" in health && health.downloadAvailable, reason: health.notice, message: "message" in health ? health.message : "Download records are unavailable. Please try again shortly.", checkedAt: new Date().toISOString(), supportedPlatforms: health.supportedPlatforms };
+async function sessionQuota(sessionId: string | null): Promise<QuotaSnapshot> {
+  if (!sessionId) return buildQuotaSnapshot("anonymous", 0);
+  try {
+    return await withClient(async (client) => {
+      const session = await loadSession(client, sessionId);
+      const owned = session.user_id ? "user_id = $1" : "session_id = $1";
+      const owner = session.user_id ?? session.id;
+      const spent = await client.query<{ count: string }>(
+        `SELECT count(*) FROM halaldl_fetch.jobs WHERE ${owned} AND quota_spent = true AND COALESCE(confirmed_at, created_at) >= $2`,
+        [owner, startOfUtcDay()],
+      );
+      return buildQuotaSnapshot(session.tier, Number(spent.rows[0]?.count ?? 0));
+    });
+  } catch {
+    return buildQuotaSnapshot("anonymous", 0);
+  }
+}
+
+export async function browserStatus(sessionId: string | null = null) {
+  const [health, quota] = await Promise.all([publicStatus(), sessionQuota(sessionId)]);
+  return {
+    available: health.accepting,
+    workerConnected: health.workerConnected,
+    canDownload: "downloadAvailable" in health && health.downloadAvailable,
+    reason: health.notice,
+    message: "message" in health ? health.message : "Download records are unavailable. Please try again shortly.",
+    checkedAt: new Date().toISOString(),
+    supportedPlatforms: health.supportedPlatforms,
+    quota,
+  };
 }
 
 export async function sessionJobId(sessionId: string | null) {
@@ -287,7 +314,11 @@ export async function confirmDownload(sessionId: string, jobId: string, formatId
         [owner, startOfUtcDay()],
       );
       if (Number(spent.rows[0]?.count ?? 0) >= limits.dailyDownloads) {
-        throw new FetchError(429, "daily_limit", "Today's download limit has been reached.");
+        throw new FetchError(
+          429,
+          "daily_limit",
+          `Today's download limit is used up (${limits.dailyDownloads}/${limits.dailyDownloads}). It resets at the next UTC midnight${session.user_id ? "" : ", or sign in for a higher daily allowance"}.`,
+        );
       }
       await client.query(
         `UPDATE halaldl_fetch.jobs
@@ -424,11 +455,12 @@ export async function downloadLink(sessionId: string, jobId: string, preview = f
 }
 
 export async function accountSnapshot(sessionId: string | null) {
-  if (!sessionId) return { signedIn: false as const };
+  const quota = await sessionQuota(sessionId);
+  if (!sessionId) return { signedIn: false as const, quota };
   return withClient(async (client) => {
     const session = await loadSession(client, sessionId).catch(() => null);
-    if (!session?.user_id) return { signedIn: false as const };
-    return { signedIn: true as const, email: session.email, name: session.name, tier: session.tier };
+    if (!session?.user_id) return { signedIn: false as const, quota };
+    return { signedIn: true as const, email: session.email, name: session.name, tier: session.tier, quota };
   });
 }
 

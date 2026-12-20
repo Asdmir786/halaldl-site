@@ -48,3 +48,35 @@ export const SERVER_LIMITS = {
 export function startOfUtcDay(now = new Date()) {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
+
+export function nextUtcDay(now = new Date()) {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+}
+
+export type QuotaSnapshot = {
+  tier: FetchTier;
+  signedIn: boolean;
+  dailyLimit: number;
+  used: number;
+  remaining: number;
+  resetsAt: string;
+  maxHeight: number;
+  maxSeconds: number;
+  maxBytes: number;
+};
+
+export function buildQuotaSnapshot(tier: FetchTier, used: number, now = new Date()): QuotaSnapshot {
+  const limits = TIER_LIMITS[tier];
+  const spent = Math.max(0, Math.floor(used));
+  return {
+    tier,
+    signedIn: tier === "free",
+    dailyLimit: limits.dailyDownloads,
+    used: spent,
+    remaining: Math.max(0, limits.dailyDownloads - spent),
+    resetsAt: nextUtcDay(now).toISOString(),
+    maxHeight: limits.maxHeight,
+    maxSeconds: limits.maxSeconds,
+    maxBytes: limits.maxBytes,
+  };
+}
