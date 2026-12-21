@@ -4,6 +4,7 @@ import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
+import { MonetagAds } from "@/components/ads/monetag-ads";
 import { getSiteUrl, SITE_LINKS } from "@/lib/site";
 import {
   HOMEPAGE_OG_DESCRIPTION,
@@ -146,6 +147,7 @@ export default function RootLayout({
         </a>
         <ThemeProvider>{children}</ThemeProvider>
         <GoogleAnalytics />
+        <MonetagAds />
         <div className="sr-only">
           Canonical downloads route: {SITE_LINKS.latestReleaseUrl}
         </div>
