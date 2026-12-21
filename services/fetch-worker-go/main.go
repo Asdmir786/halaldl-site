@@ -497,7 +497,17 @@ func run(check bool) error {
 		return e
 	}
 	defer proxy.Close()
-	p := &Processor{YTDLP: env("YT_DLP_PATH", "/opt/halaldl-fetch/bin/yt-dlp"), FFmpeg: env("FFMPEG_PATH", "/usr/bin/ffmpeg"), FFprobe: env("FFPROBE_PATH", "/usr/bin/ffprobe"), JSRuntime: jsRuntime, WorkRoot: work, ProxyURL: proxy.URL, Upload: storage.Upload}
+	p := &Processor{
+		YTDLP:      env("YT_DLP_PATH", "/opt/halaldl-fetch/bin/yt-dlp"),
+		FFmpeg:     env("FFMPEG_PATH", "/usr/bin/ffmpeg"),
+		FFprobe:    env("FFPROBE_PATH", "/usr/bin/ffprobe"),
+		JSRuntime:  jsRuntime,
+		WorkRoot:   work,
+		ProxyURL:   proxy.URL,
+		PluginDirs: env("FETCH_YTDLP_PLUGIN_DIRS", ""),
+		PotBaseURL: env("FETCH_YTDLP_POT_BASE_URL", ""),
+		Upload:     storage.Upload,
+	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	runner := &Runner{api: api, processor: p, storage: storage, spool: spool, maxJobs: maxJobs, maxDownloads: min(downloads, maxJobs), active: map[string]activeJob{}, wake: make(chan struct{}, 1)}

@@ -39,7 +39,7 @@ const ERRORS: Record<string, string> = {
   no_format: "No playable file fits the current limits.",
   expired: "This file has expired. Recheck the link to prepare a new file.",
   blocked: "The source refused this cloud download. Try again later, or use the Windows app for a local save.",
-  source_challenge: "YouTube blocked this cloud request (bot check). The Windows app usually works better for YouTube.",
+  source_challenge: "YouTube blocked this cloud request (bot check). Retry in a bit, or use the Windows app on your PC as a backup.",
   no_audio: "This link has no playable audio.",
   failed: "The download could not finish. You can retry this link.",
   unsupported: "This type of link is not supported.",
@@ -295,11 +295,11 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
           </div>
           {lookingYoutube && !job ? (
             <p id="fetch-youtube-hint" className="text-xs leading-relaxed text-ink-soft">
-              YouTube often blocks cloud downloads. You can still try here; if it fails, use the{" "}
+              Try YouTube here first. If the source bot-checks the cloud IP, retry later or use the{" "}
               <Link href="/download" className={`font-semibold text-ink underline underline-offset-2 ${focus}`}>
                 Windows app
               </Link>{" "}
-              for a local save.
+              as a backup.
             </p>
           ) : null}
           {!job ? (
@@ -352,10 +352,11 @@ export function FetchTool({ siteKey, site }: { siteKey: string; site?: FetchSite
           })}
         </nav>
         <p className="mt-3 text-xs leading-relaxed text-ink-muted">
-          No install · Files kept for 6 hours · Daily limit shown above · YouTube often works better in the{" "}
+          No install · Files kept for 6 hours · Daily limit shown above · Use this page first; the{" "}
           <Link href="/download" className={`underline underline-offset-2 ${focus}`}>
             Windows app
-          </Link>
+          </Link>{" "}
+          is a backup when a source blocks the cloud.
         </p>
         {f.message ? (
           <p id="fetch-message" role="alert" className="mt-4 rounded-lg border border-coral-strong/40 bg-coral px-3 py-2 text-sm text-ink">

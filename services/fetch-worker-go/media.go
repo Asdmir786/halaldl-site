@@ -15,6 +15,7 @@ import (
 
 type Processor struct {
 	YTDLP, FFmpeg, FFprobe, JSRuntime, WorkRoot, ProxyURL string
+	PluginDirs, PotBaseURL                                string
 	Upload                                                func(context.Context, string, string, int64) error
 	Heavy                                                 chan struct{}
 }
@@ -101,9 +102,17 @@ func (p *Processor) Process(parent context.Context, j Job) (result Result) {
 		result.LeaseToken = j.LeaseToken
 		return
 	}
-	args := []string{"--ignore-config", "--no-plugin-dirs", "--no-cache-dir", "--no-playlist", "--no-warnings", "--no-progress", "--socket-timeout", "20", "--retries", "2", "--fragment-retries", "2", "--concurrent-fragments", "1", "--proxy", p.ProxyURL}
+	args := []string{"--ignore-config", "--no-cache-dir", "--no-playlist", "--no-warnings", "--no-progress", "--socket-timeout", "20", "--retries", "2", "--fragment-retries", "2", "--concurrent-fragments", "1", "--proxy", p.ProxyURL}
+	if p.PluginDirs != "" {
+		args = append(args, "--plugin-dirs", p.PluginDirs)
+	} else {
+		args = append(args, "--no-plugin-dirs")
+	}
 	if p.JSRuntime != "" {
 		args = append(args, "--js-runtimes", "node:"+p.JSRuntime)
+	}
+	if j.Platform == "youtube" && p.PotBaseURL != "" {
+		args = append(args, "--extractor-args", "youtubepot-bgutilhttp:base_url="+p.PotBaseURL)
 	}
 	if j.Kind == "probe" {
 		var command CommandResult

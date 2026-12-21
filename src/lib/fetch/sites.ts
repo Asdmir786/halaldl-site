@@ -148,7 +148,7 @@ export const FETCH_SITES: FetchSite[] = [
       {
         question: "Why did YouTube ask for verification?",
         answer:
-          "YouTube often blocks cloud downloads with a bot check. Try again later, or use the Windows app for a local save on the same public link.",
+          "YouTube sometimes bot-checks cloud IPs. Retry later on this page first. The Windows app is a backup for the same public link on your PC.",
       },
       {
         question: "What quality can I save?",
